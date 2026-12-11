@@ -1,0 +1,37 @@
+kind = "web"
+previewPath = "/"
+title = "Project OS"
+description = "Bilingual (English and Arabic) Project Manager AI web application with schedules, Gantt charts, risk radar, portfolio dashboards, AI assistant, and PostgreSQL backend."
+version = "1.0.0"
+id = "artifacts/project-os"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20457
+
+[services.development]
+run = "pnpm --filter @workspace/project-os run dev"
+
+[services.production]
+
+[services.production.build]
+args = [ "pnpm", "--filter", "@workspace/project-os", "run", "build" ]
+
+[services.production.build.env]
+NODE_ENV = "production"
+
+[services.production.run]
+args = [ "node", "artifacts/project-os/server.js" ]
+
+[services.production.run.env]
+PORT = "20457"
+NODE_ENV = "production"
+
+[services.production.health.startup]
+path = "/healthz"
+
+[services.env]
+PORT = "20457"
+BASE_PATH = "/"
