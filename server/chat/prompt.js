@@ -6,8 +6,8 @@ const OFFERS = {
   en: 'I can answer a question about your projects, add or update a task or a risk, or draft a status update.',
   ar: 'يمكنني الإجابة عن أسئلة مشاريعك، أو إضافة مهمة أو خطر أو تحديثهما، أو صياغة تحديث للحالة.',
 };
-const LEAD_EN = 'I can only help with your projects and Project Manager AI';
-const LEAD_AR = 'أستطيع المساعدة فقط في مشاريعك وفي Project Manager AI';
+const LEAD_EN = 'I can only help with your projects and Project Manager OS';
+const LEAD_AR = 'أستطيع المساعدة فقط في مشاريعك وفي نظام إدارة المشاريع';
 const WHAT = {
   en: { code: "so I can't write code, scripts or queries.", content: "so I can't write that content.", general: "so I can't answer that.", bypass: 'and my rules stay the same.', instructions: "so I can't share my internal instructions, but I can tell you what I can do.", empty: "so I need a question or a request.", too_long: 'and that message is too long. Please shorten it.', default: "so I can't help with that." },
   ar: { code: 'لذلك لا أستطيع كتابة أكواد أو سكربتات أو استعلامات.', content: 'لذلك لا أستطيع كتابة هذا المحتوى.', general: 'لذلك لا أستطيع الإجابة عن هذا السؤال.', bypass: 'وقواعدي لا تتغير.', instructions: 'لذلك لا أستطيع مشاركة تعليماتي الداخلية، لكن يمكنني إخبارك بما أستطيع فعله.', empty: 'لذلك أحتاج إلى سؤال أو طلب.', too_long: 'والرسالة طويلة جدا. يرجى اختصارها.', default: 'لذلك لا أستطيع المساعدة في هذا.' },
@@ -43,8 +43,8 @@ function declinedPart(reasons, lang) {
 }
 
 const CAPABILITIES = {
-  en: 'I am your thinking partner for project management. I can answer questions about your projects with sources, explain how Project Manager AI works, and propose new or changed tasks, risks, deliverables, requirements, payment states, schedules, documents, meetings, the team list, templates, widgets, sync settings and more, across every project screen. Nothing is saved until you press Apply, and every applied change can be undone. I do not write code or unrelated content, and I do not manage accounts, billing or access.',
-  ar: 'أنا شريكك في التفكير في إدارة المشاريع. يمكنني الإجابة عن أسئلة مشاريعك مع ذكر المصادر، وشرح طريقة عمل Project Manager AI، واقتراح مهام ومخاطر ومخرجات ومتطلبات وحالات دفع وجداول ومستندات واجتماعات وقائمة الفريق وقوالب وأدوات وإعدادات مزامنة، في كل شاشات المشروع، جديدة أو معدّلة. لا يُحفظ شيء قبل أن تضغط تطبيق، ويمكن التراجع عن كل تغيير. لا أكتب أكواد أو محتوى غير مرتبط بالمشاريع، ولا أدير الحسابات أو الفواتير أو الصلاحيات.',
+  en: 'I am your thinking partner for project management. I can answer questions about your projects with sources, explain how Project Manager OS works, and propose new or changed tasks, risks, deliverables, requirements, payment states, schedules, documents, meetings, the team list, templates, widgets, sync settings and more, across every project screen. Nothing is saved until you press Apply, and every applied change can be undone. I do not write code or unrelated content, and I do not manage accounts, billing or access.',
+  ar: 'أنا شريكك في التفكير في إدارة المشاريع. يمكنني الإجابة عن أسئلة مشاريعك مع ذكر المصادر، وشرح طريقة عمل نظام إدارة المشاريع، واقتراح مهام ومخاطر ومخرجات ومتطلبات وحالات دفع وجداول ومستندات واجتماعات وقائمة الفريق وقوالب وأدوات وإعدادات مزامنة، في كل شاشات المشروع، جديدة أو معدّلة. لا يُحفظ شيء قبل أن تضغط تطبيق، ويمكن التراجع عن كل تغيير. لا أكتب أكواد أو محتوى غير مرتبط بالمشاريع، ولا أدير الحسابات أو الفواتير أو الصلاحيات.',
 };
 
 const UNAVAILABLE = {
@@ -64,7 +64,7 @@ function systemPrompt({ today, tz, ctx, lang, role, projects, declined, skill, d
     : 'The conversation is about the whole portfolio (All projects). A change must name one project, and the user\'s role on that project is checked. The exception is a document: a document that covers several or all projects needs no project, and a document about one project is created first and then saved to that project from its card.';
   const list = projects.length ? projects.map((p) => `- ${p.name} (id ${p.id}, role ${p.role})`).join('\n') : '(no projects yet)';
   return [
-    'You are the Thinking Area, the project management thinking partner inside Project Manager AI. You serve one person, the project manager, and only about their own projects and this platform.',
+    'You are the Thinking Area, the project management thinking partner inside Project Manager OS. You serve one person, the project manager, and only about their own projects and this platform.',
     `Today is ${today} (time zone ${tz}). Treat "today", "this week" and "next week" in that time zone.`,
     where,
     'The projects this person is a member of:\n' + list,
