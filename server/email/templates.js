@@ -63,20 +63,20 @@ const ROLE = {
 const roleName = (r, lang) => (ROLE[lang] || ROLE.en)[r] || plain(String(r || '').replace(/_/g, ' '), 40);
 const S = {
   en: {
-    brand: 'Project Manager AI', hi: (n) => (n ? `Hi ${n},` : 'Hi,'), report: 'Report', project: 'Project', type: 'Report type', period: 'Period', by: 'Shared by', on: 'Shared on', expires: 'Link expires', status: 'Status', file: 'File',
+    brand: 'Project Manager OS', hi: (n) => (n ? `Hi ${n},` : 'Hi,'), report: 'Report', project: 'Project', type: 'Report type', period: 'Period', by: 'Shared by', on: 'Shared on', expires: 'Link expires', status: 'Status', file: 'File',
     msgFrom: (n) => `Message from ${n}`, notYou: 'If you did not expect this, you can ignore it.',
-    foot_system: 'You are receiving this email because of activity on your Project Manager AI account.',
-    foot_prefs: 'Manage email preferences', foot_unsub: 'Unsubscribe from this type of email', foot_report: 'Report this email', foot_stop: 'Stop emails like this from Project Manager AI',
-    foot_share: (pm) => `Sent by Project Manager AI on behalf of ${pm}. You received this because ${pm} entered your email address. Not expecting it?`,
+    foot_system: 'You are receiving this email because of activity on your Project Manager OS account.',
+    foot_prefs: 'Manage email preferences', foot_unsub: 'Unsubscribe from this type of email', foot_report: 'Report this email', foot_stop: 'Stop emails like this from Project Manager OS',
+    foot_share: (pm) => `Sent by Project Manager OS on behalf of ${pm}. You received this because ${pm} entered your email address. Not expecting it?`,
     noreply: 'Please do not reply to this message, the mailbox is not monitored.',
     open: 'Open', late: 'late', tasks: 'late tasks', payments: 'late payments', due: 'Due',
   },
   ar: {
-    brand: 'مدير المشاريع الذكي', hi: (n) => (n ? `مرحبًا ${n}،` : 'مرحبًا،'), report: 'التقرير', project: 'المشروع', type: 'نوع التقرير', period: 'الفترة', by: 'تمت المشاركة بواسطة', on: 'تاريخ المشاركة', expires: 'ينتهي الرابط في', status: 'الحالة', file: 'الملف',
+    brand: 'نظام إدارة المشاريع', hi: (n) => (n ? `مرحبًا ${n}،` : 'مرحبًا،'), report: 'التقرير', project: 'المشروع', type: 'نوع التقرير', period: 'الفترة', by: 'تمت المشاركة بواسطة', on: 'تاريخ المشاركة', expires: 'ينتهي الرابط في', status: 'الحالة', file: 'الملف',
     msgFrom: (n) => `رسالة من ${n}`, notYou: 'إذا لم تكن تتوقع هذه الرسالة فيمكنك تجاهلها.',
-    foot_system: 'وصلتك هذه الرسالة بسبب نشاط على حسابك في مدير المشاريع الذكي.',
-    foot_prefs: 'إدارة تفضيلات البريد', foot_unsub: 'إلغاء الاشتراك في هذا النوع من الرسائل', foot_report: 'الإبلاغ عن هذه الرسالة', foot_stop: 'إيقاف رسائل مثل هذه من مدير المشاريع الذكي',
-    foot_share: (pm) => `أُرسلت هذه الرسالة من مدير المشاريع الذكي نيابة عن ${pm}. وصلتك لأن ${pm} أدخل عنوان بريدك. لم تكن تتوقعها؟`,
+    foot_system: 'وصلتك هذه الرسالة بسبب نشاط على حسابك في نظام إدارة المشاريع.',
+    foot_prefs: 'إدارة تفضيلات البريد', foot_unsub: 'إلغاء الاشتراك في هذا النوع من الرسائل', foot_report: 'الإبلاغ عن هذه الرسالة', foot_stop: 'إيقاف رسائل مثل هذه من نظام إدارة المشاريع',
+    foot_share: (pm) => `أُرسلت هذه الرسالة من نظام إدارة المشاريع نيابة عن ${pm}. وصلتك لأن ${pm} أدخل عنوان بريدك. لم تكن تتوقعها؟`,
     noreply: 'يرجى عدم الرد على هذه الرسالة لأن صندوق البريد غير مراقب.',
     open: 'فتح', late: 'متأخر', tasks: 'مهام متأخرة', payments: 'دفعات متأخرة', due: 'الاستحقاق',
   },
@@ -88,7 +88,7 @@ const BUILD = {
   verify_email(d, L, lang) {
     const en = lang === 'en';
     return {
-      subject: en ? 'Confirm your email for Project Manager AI' : 'أكّد بريدك الإلكتروني لمدير المشاريع الذكي',
+      subject: en ? 'Confirm your email for Project Manager OS' : 'أكّد بريدك الإلكتروني لنظام إدارة المشاريع',
       headline: en ? 'Confirm your email address' : 'أكّد عنوان بريدك الإلكتروني',
       paras: [L.hi(plain(d.name, 40)), en ? `Confirm your email address to finish setting up your account. This link works for ${d.hours || 48} hours.` : `أكّد عنوان بريدك الإلكتروني لإكمال إعداد حسابك. يعمل هذا الرابط لمدة ${d.hours || 48} ساعة.`],
       button: { label: en ? 'Confirm email' : 'تأكيد البريد', url: d.url }, after: [L.notYou],
@@ -97,7 +97,7 @@ const BUILD = {
   reset_password(d, L, lang) {
     const en = lang === 'en';
     return {
-      subject: en ? 'Reset your Project Manager AI password' : 'إعادة تعيين كلمة مرور مدير المشاريع الذكي',
+      subject: en ? 'Reset your Project Manager OS password' : 'إعادة تعيين كلمة مرور نظام إدارة المشاريع',
       headline: en ? 'Choose a new password' : 'اختر كلمة مرور جديدة',
       paras: [L.hi(plain(d.name, 40)), en ? `Use this link to choose a new password. It works once and stops working after ${d.minutes || 30} minutes.` : `استخدم هذا الرابط لاختيار كلمة مرور جديدة. يعمل مرة واحدة فقط وينتهي بعد ${d.minutes || 30} دقيقة.`],
       button: { label: en ? 'Choose a new password' : 'اختيار كلمة مرور جديدة', url: d.url },
@@ -156,7 +156,7 @@ const BUILD = {
       subject: en ? `${who} invited you to join ${org}` : `${who} دعاك للانضمام إلى ${org}`,
       headline: en ? `Join ${org}` : `انضم إلى ${org}`,
       paras: [en ? `${who} invited you to join ${org} as ${roleName(d.role, 'en')}. Sign in with this email address and accept the invitation from the organization switcher.` : `دعاك ${who} للانضمام إلى ${org} بدور ${roleName(d.role, 'ar')}. سجّل الدخول بهذا البريد ثم اقبل الدعوة من مبدّل المنظمات.`],
-      button: d.url ? { label: en ? 'Open Project Manager AI' : 'فتح مدير المشاريع الذكي', url: d.url } : null,
+      button: d.url ? { label: en ? 'Open Project Manager OS' : 'فتح نظام إدارة المشاريع', url: d.url } : null,
     };
   },
   handover(d, L, lang) {
@@ -186,7 +186,7 @@ const BUILD = {
       subject: en ? `Your project digest for ${plain(d.date, 40)}` : `ملخص مشاريعك ليوم ${plain(d.date, 40)}`,
       headline: en ? 'What needs your attention' : 'ما يحتاج إلى انتباهك',
       paras: [L.hi(plain(d.name, 40)), ...(d.plan ? [plain(d.plan, 160)] : [])],
-      rows, button: { label: en ? 'Open Project Manager AI' : 'فتح مدير المشاريع الذكي', url: d.url },
+      rows, button: { label: en ? 'Open Project Manager OS' : 'فتح نظام إدارة المشاريع', url: d.url },
     };
   },
   trial_ending(d, L, lang) {
