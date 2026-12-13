@@ -1,4 +1,4 @@
-# Project Manager AI
+# Project Manager OS
 
 A bilingual (English and Arabic) project management app with schedules, Gantt charts, risk radar, portfolio dashboards and a brand kit. It has a Node back end, a Postgres database, real accounts with roles, and import and export of projects.
 
@@ -19,7 +19,7 @@ Open http://localhost:5000 and create an account. Without a `DATABASE_URL` the s
 4. `SITE_URL` sets the public https address used in the sitemap and in password reset emails. The reset link is always built from this value, never from the request address.
 5. `DEMO_ACCOUNT=1` creates a demo account (pm@example.com with password demo1234) with sample projects. Leave it off in production.
 6. `PORT` sets the port (default 5000).
-8. `RESEND_API_KEY` and `MAIL_FROM` (for example `Project Manager AI <no-reply@yourdomain.com>`) turn on the "Email me a reset link" button on the sign in page, together with `SITE_URL`. Without all three the page keeps the older route where an administrator creates a one time reset link. The answer is the same whether or not the address has an account, and requests are throttled per address and per network address.
+8. `RESEND_API_KEY` and `MAIL_FROM` (for example `Project Manager OS <no-reply@yourdomain.com>`) turn on the "Email me a reset link" button on the sign in page, together with `SITE_URL`. Without all three the page keeps the older route where an administrator creates a one time reset link. The answer is the same whether or not the address has an account, and requests are throttled per address and per network address.
 7. `APP_SECRET` is a long random text used to encrypt saved connection tokens. If it is not set, a key is generated once and kept in the database.
 
 ## Email
@@ -29,7 +29,7 @@ All email goes through one service with a delivery log, retries and a blocked ad
 Set these in Replit Secrets:
 
 1. `RESEND_API_KEY` is the key from your Resend account.
-2. `MAIL_FROM` is the sender, for example `Project Manager AI <no-reply@mail.yourdomain.com>`. Use a sending subdomain and add its SPF, DKIM and DMARC records in your DNS. The super admin Email page checks them.
+2. `MAIL_FROM` is the sender, for example `Project Manager OS <no-reply@mail.yourdomain.com>`. Use a sending subdomain and add its SPF, DKIM and DMARC records in your DNS. The super admin Email page checks them.
 3. `SITE_URL` is the public https address. Every link in every email is built from it and never from the request address.
 4. `RESEND_WEBHOOK_SECRET` is optional. Create a webhook in Resend that points to `https://your-site/api/hooks/email` for delivery, bounce and complaint events. Bounces and complaints block the address automatically.
 

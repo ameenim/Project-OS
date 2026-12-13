@@ -1,6 +1,6 @@
 # Security
 
-This page lists what protects Project Manager AI and the settings that keep it protected in production.
+This page lists what protects Project Manager OS and the settings that keep it protected in production.
 
 ## Settings to check before going live
 
