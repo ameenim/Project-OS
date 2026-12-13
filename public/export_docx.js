@@ -9,7 +9,7 @@
     const D = window.docx;
     const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle, AlignmentType, HeadingLevel, Header, Footer, PageNumber, TabStopType, VerticalAlign, LevelFormat, TableLayoutType, LineRuleType } = D;
     const FONT = X.FONT_NAME, HEAD = X.HEAD_FONT || X.FONT_NAME;
-    const ALT = plan.brandName || 'Project Manager AI';
+    const ALT = plan.brandName || 'Project Manager OS';
     const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
     const line = (c, sz) => ({ style: BorderStyle.SINGLE, size: sz || 4, color: c });
     const noBorders = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
@@ -188,7 +188,7 @@
     const blank = () => new Paragraph({ children: [] });
 
     const doc = new Document({
-      creator: 'Project Manager AI', title: plan.title, subject: `${plan.typeTitle} for ${meta.project || ''}`.trim(), description: `Prepared for ${meta.client || 'the client'} on ${plan.date}`,
+      creator: 'Project Manager OS', title: plan.title, subject: `${plan.typeTitle} for ${meta.project || ''}`.trim(), description: `Prepared for ${meta.client || 'the client'} on ${plan.date}`,
       styles: {
         default: { document: { run: { font: FONT, size: 21, color: T.text }, paragraph: { spacing: { line: 288, lineRule: LineRuleType.AUTO } } } },
         paragraphStyles: [

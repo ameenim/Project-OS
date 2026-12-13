@@ -2,10 +2,10 @@
 (function () {
   'use strict';
   var AR = {
-    'AI Project Management Software | Project Manager AI': 'برنامج إدارة المشاريع بالذكاء الاصطناعي | Project Manager AI',
+    'AI Project Management Software | Project Manager OS': 'برنامج إدارة المشاريع بالذكاء الاصطناعي | نظام إدارة المشاريع',
     'Upload a contract to get a Gantt schedule, risks and payments. Plan with the Thinking Area and AI agents. 15 day free trial. No card needed.': 'ارفع عقدًا لتحصل على جدول غانت والمخاطر والدفعات. وخطّط مع مساحة التفكير ووكلاء الذكاء الاصطناعي. تجربة مجانية 15 يومًا. بدون بطاقة.',
-    'Sign in to Project Manager AI': 'تسجيل الدخول إلى Project Manager AI',
-    'Sign in to Project Manager AI or start a 15 day free trial of the AI project management tool.': 'سجّل الدخول إلى Project Manager AI أو ابدأ تجربة مجانية لمدة 15 يومًا.',
+    'Sign in to Project Manager OS': 'تسجيل الدخول إلى نظام إدارة المشاريع',
+    'Sign in to Project Manager OS or start a 15 day free trial of the AI project management tool.': 'سجّل الدخول إلى نظام إدارة المشاريع أو ابدأ تجربة مجانية لمدة 15 يومًا.',
     'Features': 'المزايا', 'How it works': 'كيف يعمل', 'Product': 'المنتج', 'Reports': 'التقارير', 'FAQ': 'الأسئلة الشائعة',
     'Start free trial': 'ابدأ التجربة المجانية', 'Sign in': 'تسجيل الدخول',
     'AI project management software': 'برنامج إدارة المشاريع بالذكاء الاصطناعي',
@@ -91,8 +91,8 @@
     'PMOs and delivery leads': 'مكاتب إدارة المشاريع وقادة التنفيذ', 'One structure across every project.': 'هيكل موحد لكل المشاريع.',
     'Executives and sponsors': 'التنفيذيون والرعاة', 'See what needs a decision.': 'اطّلع على ما يحتاج إلى قرار.',
     'Questions about this project management tool': 'أسئلة عن أداة إدارة المشاريع هذه',
-    'What is Project Manager AI?': 'ما هو Project Manager AI؟',
-    'Project Manager AI is a project management tool that reads your project documents, proposes the project data and schedule, and keeps the plan current from the tools your team already uses.': 'Project Manager AI أداة لإدارة المشاريع تقرأ مستندات مشروعك، وتقترح بيانات المشروع والجدول الزمني، وتبقي الخطة محدّثة من الأدوات التي يستخدمها فريقك.',
+    'What is Project Manager OS?': 'ما هو نظام إدارة المشاريع؟',
+    'Project Manager OS is a project management tool that reads your project documents, proposes the project data and schedule, and keeps the plan current from the tools your team already uses.': 'نظام إدارة المشاريع أداة لإدارة المشاريع تقرأ مستندات مشروعك، وتقترح بيانات المشروع والجدول الزمني، وتبقي الخطة محدّثة من الأدوات التي يستخدمها فريقك.',
     'How does the AI read my project documents?': 'كيف يقرأ الذكاء الاصطناعي مستندات مشروعي؟',
     'You upload a proposal, contract or purchase order in PDF, Word, Excel or text. The AI extracts dates, value, deliverables, requirements, risks and payment milestones. Nothing becomes final until you confirm it.': 'ترفع عرضًا أو عقدًا أو أمر شراء بصيغة PDF أو Word أو Excel أو نص. يستخرج الذكاء الاصطناعي التواريخ والقيمة والمخرجات والمتطلبات والمخاطر ومراحل الدفع. ولا يصبح أي شيء نهائيًا حتى تعتمده.',
     'Can I import a schedule from Microsoft Project?': 'هل يمكنني استيراد جدول من Microsoft Project؟',
@@ -109,7 +109,7 @@
     'Start a 15 day free trial. No card needed.': 'ابدأ تجربة مجانية لمدة 15 يومًا. بدون بطاقة.',
     'Charts and figures on this page are illustrative examples.': 'المخططات والأرقام في هذه الصفحة أمثلة توضيحية.',
     /* attributes */
-    'Project Manager AI home': 'Project Manager AI، الرئيسية', 'Main': 'القائمة الرئيسية',
+    'Project Manager OS home': 'نظام إدارة المشاريع، الرئيسية', 'Main': 'القائمة الرئيسية',
     'Switch between light and dark mode': 'التبديل بين الوضع الفاتح والداكن', 'Switch theme': 'تبديل المظهر',
     'Open menu': 'فتح القائمة', 'Close menu': 'إغلاق القائمة', 'Product facts': 'حقائق المنتج', 'Connected tools': 'الأدوات المتصلة', 'Footer': 'التذييل', 'Back to top': 'العودة إلى الأعلى',
     'Illustrative portfolio dashboard showing 12 active projects, 68 percent progress, a schedule index of 0.94 and 7 late tasks, with a project Gantt chart below.': 'لوحة محفظة توضيحية تعرض 12 مشروعًا نشطًا وتقدمًا بنسبة 68 بالمئة ومؤشر جدول 0.94 و7 مهام متأخرة، ومخطط غانت للمشروع أسفلها.',
@@ -130,8 +130,8 @@
     'Full name': 'الاسم الكامل', 'Email': 'البريد الإلكتروني', 'Password': 'كلمة المرور',
     'Demo login: pm@example.com and demo1234.': 'دخول تجريبي: pm@example.com و demo1234.', 'Fill demo details': 'تعبئة البيانات التجريبية',
     'You are ready to go': 'أنت جاهز للانطلاق', 'Your trial is ready to start': 'تجربتك جاهزة للبدء',
-    'Open Project Manager AI': 'افتح Project Manager AI', 'Back': 'رجوع',
-    'Open Project Manager AI to continue to your workspace.': 'افتح Project Manager AI للمتابعة إلى مساحة عملك.',
+    'Open Project Manager OS': 'افتح نظام إدارة المشاريع', 'Back': 'رجوع',
+    'Open Project Manager OS to continue to your workspace.': 'افتح نظام إدارة المشاريع للمتابعة إلى مساحة عملك.',
     'Your 15 day free trial starts in the app. Continue to open it.': 'تبدأ تجربتك المجانية لمدة 15 يومًا داخل التطبيق. تابع لفتحه.',
     'This page is the front door to the demo workspace. Your details are not sent anywhere from here.': 'هذه الصفحة مدخل إلى مساحة العمل التجريبية. لا تُرسل بياناتك إلى أي جهة من هنا.',
     'Enter your name.': 'أدخل اسمك.', 'Enter a valid email address, for example name@company.com.': 'أدخل بريدًا إلكترونيًا صالحًا، مثل name@company.com.',
@@ -142,7 +142,7 @@
     'An account with this email already exists. Sign in instead.': 'يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.',
     'Your browser is blocking storage, so you cannot stay signed in.': 'المتصفح يمنع التخزين، لذلك لا يستطيع العرض التجريبي إبقاءك مسجلا الدخول.',
     'Your projects are stored securely on the server and are available wherever you sign in.': 'تُحفظ مشاريعك بأمان على الخادم وتتوفر أينما سجلت الدخول.',
-    'About Project Manager AI': 'عن Project Manager AI', 'Project Manager AI, back to home': 'Project Manager AI، العودة إلى الرئيسية',
+    'About Project Manager OS': 'عن نظام إدارة المشاريع', 'Project Manager OS, back to home': 'نظام إدارة المشاريع، العودة إلى الرئيسية',
     'Example: portfolio progress 68 percent, 9 of 12 projects on track': 'مثال: تقدم المحفظة 68 بالمئة و9 من 12 مشروعًا على المسار',
     'Sign in or create account': 'تسجيل الدخول أو إنشاء حساب', 'Your name': 'اسمك', 'At least 8 characters': '8 أحرف على الأقل',
     'Show password': 'إظهار كلمة المرور', 'Hide password': 'إخفاء كلمة المرور',
@@ -201,7 +201,7 @@
     'Job': 'المهمة', 'Contract intake': 'استلام العقد', 'Status': 'الحالة', 'Reporting': 'التقارير', 'Recovery plans': 'خطط التعافي', 'Routine checks': 'الفحوصات الدورية', 'Portfolio view': 'نظرة على المحفظة',
     'Less typing. More steering.': 'كتابة أقل. وقيادة أكثر.',
     'Before': 'قبل',
-    'With Project Manager AI': 'مع Project Manager AI',
+    'With Project Manager OS': 'مع نظام إدارة المشاريع',
     'Retype the contract into a sheet': 'إعادة كتابة العقد في جدول',
     'Upload and confirm': 'ارفع واعتمد',
     'Chase status by email': 'ملاحقة الحالة بالبريد',
@@ -288,7 +288,7 @@
     'Sample project data': 'بيانات مشروع تجريبية',
     /* home page: Every altitude */
     'See one task.': 'شاهد مهمة واحدة.', 'See the whole PMO.': 'وشاهد مكتب المشاريع كله.',
-    'Project Manager AI reads your contract, builds the plan and keeps every level of your work in one place, from a single task to every program in your organization.': 'يقرأ Project Manager AI عقدك ويبني الخطة ويجمع كل مستويات عملك في مكان واحد، من مهمة واحدة إلى كل برنامج في مؤسستك.',
+    'Project Manager OS reads your contract, builds the plan and keeps every level of your work in one place, from a single task to every program in your organization.': 'يقرأ نظام إدارة المشاريع عقدك ويبني الخطة ويجمع كل مستويات عملك في مكان واحد، من مهمة واحدة إلى كل برنامج في مؤسستك.',
     'Scroll to rise': 'مرّر للأعلى في المستويات',
     'It starts with one task.': 'تبدأ القصة بمهمة واحدة.',
     'Design is 45% done, has an owner, and is linked to the discovery work before it.': 'التصميم منجز بنسبة 45%، وله مسؤول، ومرتبط بأعمال الاستكشاف التي تسبقه.',
@@ -421,9 +421,19 @@
     document.title = cur === 'ar' ? (tr(TITLE_EN) || TITLE_EN) : TITLE_EN;
     if (metaDesc) metaDesc.setAttribute('content', cur === 'ar' ? (tr(DESC_EN) || DESC_EN) : DESC_EN);
   }
+  /* the brand name is one unit, so it swaps whole instead of word by word ("Project Manager" alone is a role name) */
+  var BRAND_AR = '<b>نظام</b> إدارة المشاريع';
+  function applyBrand() {
+    var els = document.querySelectorAll('[data-brand]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el._enHtml === undefined) el._enHtml = el.innerHTML;
+      el.innerHTML = cur === 'ar' ? BRAND_AR : el._enHtml;
+    }
+  }
   function apply() {
     if (mo) mo.disconnect();
-    applyText(); applyAttrs(); applyMeta();
+    applyBrand(); applyText(); applyAttrs(); applyMeta();
     if (mo) mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
   mo = new MutationObserver(function (muts) {

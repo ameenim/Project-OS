@@ -1,4 +1,4 @@
-/* Project Manager AI, front end core. Plain JavaScript, hash routing, no build step. */
+/* Project Manager OS, front end core. Plain JavaScript, hash routing, no build step. */
 (function () {
   const PM = (window.PM = Object.assign(window.PM || {}, { views: {}, state: { token: localStorage.getItem('pm_signed'), user: null, lang: localStorage.getItem('pm_lang') || 'en', theme: localStorage.getItem('pm_theme') || 'light', status: {}, projects: [], project: null, nav: 0 } }));
   const S = PM.state;

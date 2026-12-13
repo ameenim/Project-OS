@@ -1,4 +1,4 @@
-/* Platform loader: the Project Manager AI mark sits in the middle and circles move around it.
+/* Platform loader: the Project Manager OS mark sits in the middle and circles move around it.
    PM.loader.html(opts) gives the markup: size page (whole screen), md (a spot in a panel) or sm (inline).
    PM.loader.show(label) puts the same loading screen over everything until the matching hide(). The screen waits a
    moment before it appears, so quick actions never flash it, and once it shows it stays long enough to read.
