@@ -41,3 +41,8 @@ outputType = "webview"
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 180000
+
+[userenv]
+
+[userenv.development]
+SUPER_ADMIN_ALLOW_REGISTER = "1"
