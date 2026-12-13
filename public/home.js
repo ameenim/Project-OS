@@ -63,9 +63,10 @@
   function frame() { ticking = false; if (zoomOn) fly(); drift(); }
   function tick() { if (!ticking) { ticking = true; window.requestAnimationFrame(frame); } }
   window.addEventListener('scroll', tick, { passive: true });
-  window.addEventListener('resize', tick);
+  window.addEventListener('resize', function () { setMode(); });
   function setMode() {
-    var on = !!levels && N > 1 && !reduce();
+    /* the zoom needs room for a caption and a screen, so short screens (a phone held sideways) keep the stacked list */
+    var on = !!levels && N > 1 && !reduce() && window.innerHeight >= 500;
     if (on !== zoomOn) { zoomOn = on; root.classList.toggle('hz-on', on); if (!on) clearFly(); }
     frame();
   }
