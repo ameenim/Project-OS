@@ -1,4 +1,4 @@
-/* Project Manager AI site script. Shared by the landing page and the login page. */
+/* Project Manager OS site script. Shared by the landing page and the login page. */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -366,7 +366,7 @@
     function showOk() {
       card.hidden = true; okBox.hidden = false;
       $('#okTitle').textContent = mode === 'in' ? 'You are ready to go' : 'Your trial is ready to start';
-      $('#okText').textContent = mode === 'in' ? 'Open Project Manager AI to continue to your workspace.' : 'Your 15 day free trial starts in the app. Continue to open it.';
+      $('#okText').textContent = mode === 'in' ? 'Open Project Manager OS to continue to your workspace.' : 'Your 15 day free trial starts in the app. Continue to open it.';
       var link = $('#okLink'); link.href = APP_URL; link.focus();
     }
     $('#backToForm').addEventListener('click', function () { okBox.hidden = true; card.hidden = false; });

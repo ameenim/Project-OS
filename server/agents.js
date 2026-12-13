@@ -468,7 +468,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     const types = canEdit ? allowedTypes(s, effective) : [];
     const changeRules = types.length ? `\n\nYou may also propose changes. After your report, reply as JSON only, in this exact shape: {"report":"<your report, at most 8 short lines>","changes":[<at most ${MAX_CHANGES} changes>]}. Each change must use one of these shapes and only ids that appear in the data:\n${types.map((t) => SHAPES[t]).join('\n')}\nPropose a change only when the data clearly supports it. An empty list is fine. Never invent ids.` : '';
     const how = types.length ? 'You can read the facts below, write findings, and propose changes as described at the end.' : 'You can only read the facts below and you cannot change anything. Reply with plain sentences or short lines, at most 8 lines.';
-    const system = `You are the agent "${r.title}" inside Project Manager AI. Follow the instructions you are given. ${how} Write in US English. Do not use dashes as punctuation and do not use semicolons. Do not invent facts that are not in the data.${changeRules}\n\nInstructions:\n${spec.instructions}`;
+    const system = `You are the agent "${r.title}" inside Project Manager OS. Follow the instructions you are given. ${how} Write in US English. Do not use dashes as punctuation and do not use semicolons. Do not invent facts that are not in the data.${changeRules}\n\nInstructions:\n${spec.instructions}`;
     let status = 'done', result, changes = [];
     try {
       const out = await aiCall({ system, user: facts(P, spec.focus, types.length > 0, types), max_tokens: 1600 });

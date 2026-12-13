@@ -1,4 +1,4 @@
-/* Project Manager AI site. Shared by the landing page and the login page.
+/* Project Manager OS site. Shared by the landing page and the login page.
    Layout concept: clean product marketing page on the app's own tokens, open sections, real product visuals. */
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 76px); }

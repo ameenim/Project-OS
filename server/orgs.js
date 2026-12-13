@@ -348,7 +348,7 @@ class Orgs {
     try {
       const E = require('./email').current();
       if (E && E.live()) { const who = (await this.q('SELECT name FROM users WHERE id = $1', [userId])).rows[0]; await E.send('org_invite', { to: e, userId: invitee ? invitee.id : null, data: { admin: who && who.name, org: w.name, role, url: E.siteUrl() ? `${E.siteUrl()}/app.html` : '' } }); }
-      else await mailer.send({ to: e, subject: `You are invited to ${w.name} on Project Manager AI`, text: `You have been invited to join ${w.name} as ${role.replace('_', ' ')}. Sign in with this email address and accept the invitation from the organization switcher.` });
+      else await mailer.send({ to: e, subject: `You are invited to ${w.name} on Project Manager OS`, text: `You have been invited to join ${w.name} as ${role.replace('_', ' ')}. Sign in with this email address and accept the invitation from the organization switcher.` });
     } catch (x) { /* the invitation stays valid when the mail cannot be sent */ }
     return { id: String(id) };
   }

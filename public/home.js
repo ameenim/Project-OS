@@ -1,4 +1,4 @@
-/* Project Manager AI home page: the zoom flight, the hover tilt and the role tabs.
+/* Project Manager OS home page: the zoom flight, the hover tilt and the role tabs.
    The flight pins one stage and zooms out from a single task to the schedule, the portfolio and the organization while the
    page scrolls. Without script, or with reduced motion, the four levels stay a plain stacked list.
    Text is written in English. lang.js translates it in place, also after the role panel is drawn again. */

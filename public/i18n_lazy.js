@@ -170,7 +170,7 @@
     src_meeting: 'اجتماع', upd_type_create_item: 'إضافة إلى السجل', upd_type_create_task: 'إنشاء مهمة',
   });
   Object.assign(PM.I18N.en, {
-    nav_brand: 'Brand kit', brand_title: 'Brand kit', brand_sub: 'Logo files for Project Manager AI. Choose the version that matches the background and the space.',
+    nav_brand: 'Brand kit', brand_title: 'Brand kit', brand_sub: 'Logo files for Project Manager OS. Choose the version that matches the background and the space.',
     brand_full: 'Full logo', brand_full_hint: 'Use on websites, documents and presentations. The wordmark follows the language of the product.',
     brand_on_light: 'Light background', brand_on_dark: 'Dark background', brand_en: 'English', brand_ar: 'Arabic',
     brand_icon: 'App icon', brand_icon_hint: 'The mark works alone at small sizes. It is the favicon, the app icon and the avatar.',
@@ -242,7 +242,7 @@
     ag_sec_group_n: '{n}', ag_prev_does: 'What it does', ag_prev_reads: 'What it reads', ag_prev_mode: 'How much it does on its own'
   });
   Object.assign(PM.I18N.ar, {
-    nav_brand: 'هوية العلامة', brand_title: 'هوية العلامة', brand_sub: 'ملفات شعار مدير المشاريع الذكي. اختر النسخة التي تناسب الخلفية والمساحة.',
+    nav_brand: 'هوية العلامة', brand_title: 'هوية العلامة', brand_sub: 'ملفات شعار نظام إدارة المشاريع. اختر النسخة التي تناسب الخلفية والمساحة.',
     brand_full: 'الشعار الكامل', brand_full_hint: 'للمواقع والمستندات والعروض. تتبع الكلمة لغة المنتج.',
     brand_on_light: 'خلفية فاتحة', brand_on_dark: 'خلفية داكنة', brand_en: 'الإنجليزية', brand_ar: 'العربية',
     brand_icon: 'أيقونة التطبيق', brand_icon_hint: 'تعمل العلامة وحدها بالأحجام الصغيرة. وهي أيقونة المتصفح وأيقونة التطبيق والصورة الرمزية.',

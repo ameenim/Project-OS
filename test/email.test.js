@@ -80,7 +80,7 @@ test('a message is delivered once, logged as sent, and its body is not kept', as
   on(); const E = s.app.email;
   const r = await E.send('password_changed', { to: 'b@test.co', data: { name: 'Bea', when: 'today' } });
   assert.equal(r.status, 'sent'); assert.equal(sent.length, 1);
-  assert.equal(sent[0].to, 'b@test.co'); assert.ok(sent[0].html && sent[0].text); assert.equal(sent[0].fromName, 'Project Manager AI');
+  assert.equal(sent[0].to, 'b@test.co'); assert.ok(sent[0].html && sent[0].text); assert.equal(sent[0].fromName, 'Project Manager OS');
   const row = (await s.app.db.query("SELECT status, provider_id, payload FROM email_log WHERE to_email = 'b@test.co'")).rows[0];
   assert.equal(row.status, 'sent'); assert.equal(row.provider_id, 'prov_1'); assert.deepEqual(row.payload, {});
 });
@@ -145,7 +145,7 @@ test('signing up sends a confirmation email and the link confirms the address on
   assert.equal(r.status, 200);
   await s.until(() => sent.find((m) => m.to === 'newbie@test.co'));
   const m = sent.find((x) => x.to === 'newbie@test.co');
-  assert.equal(m.subject, 'Confirm your email for Project Manager AI');
+  assert.equal(m.subject, 'Confirm your email for Project Manager OS');
   const tok = /\/email\/verify\?t=([0-9a-f]{64})/.exec(m.text)[1];
   let me = await s.call('GET', '/api/me/email', null, r.data.token);
   assert.equal(me.status, 200); assert.equal(me.data.verified, false);
@@ -199,7 +199,7 @@ test('the reset email goes through the service, is logged, and a password change
   const a = await s.call('POST', '/api/auth/forgot', { email: 'rita@test.co' });
   const b = await s.call('POST', '/api/auth/forgot', { email: 'nobody@test.co' });
   assert.deepEqual(a.data, b.data);
-  assert.equal(sent.length, 1); assert.equal(sent[0].subject, 'Reset your Project Manager AI password');
+  assert.equal(sent.length, 1); assert.equal(sent[0].subject, 'Reset your Project Manager OS password');
   const tok = /#reset=([0-9a-f]{64})/.exec(sent[0].text)[1];
   assert.equal((await s.call('POST', '/api/auth/reset', { token: tok, password: 'Brand-New-7391x' })).status, 200);
   await s.until(() => sent.find((m) => m.subject === 'Your password was changed'));
@@ -365,7 +365,7 @@ test('only a super admin can reach the email settings, and a change is validated
   const ok = await A('PUT', '/api/admin/email/settings', { sender_name: 'Acme PM', footer_text: 'Acme Ltd' });
   assert.equal(ok.status, 200); assert.equal(ok.data.settings.sender_name, 'Acme PM');
   const audit = await A('GET', '/api/admin/audit'); assert.ok(audit.data.entries.some((e) => e.action === 'email.settings'));
-  await A('PUT', '/api/admin/email/settings', { sender_name: 'Project Manager AI', footer_text: '' });
+  await A('PUT', '/api/admin/email/settings', { sender_name: 'Project Manager OS', footer_text: '' });
 });
 test('a template can be edited and turned off, but a security email cannot', async () => {
   on();

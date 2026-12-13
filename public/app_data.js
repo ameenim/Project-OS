@@ -8,7 +8,7 @@
   Object.assign(PM.I18N.en, {
     dt_backup_h: 'Backup and restore', dt_backup_p: 'Download everything you can edit as one file, or bring projects back from a backup file. Imported projects are added as new projects and never replace existing ones.',
     dt_export_ws: 'Export all projects', dt_import: 'Import a backup', dt_sample: 'Load sample projects', dt_sample_done: 'Sample projects added',
-    dt_import_h: 'Import a backup', dt_import_p: 'Choose a backup file made by Project Manager AI. The projects in it are added to your workspace as new projects.',
+    dt_import_h: 'Import a backup', dt_import_p: 'Choose a backup file made by Project Manager OS. The projects in it are added to your workspace as new projects.',
     dt_choose: 'Choose a backup file', dt_importing: 'Importing', dt_import_ok: '{n} project imported', dt_import_ok_n: '{n} projects imported',
     dt_open: 'Open', dt_none: 'No file chosen', dt_warnings: 'Notes about the import',
     dt_exp_h: 'Export this project', dt_exp_p: 'Download the project to keep a copy, move it, or open the schedule in Excel.',
@@ -24,7 +24,7 @@
   Object.assign(PM.I18N.ar, {
     dt_backup_h: 'النسخ الاحتياطي والاستعادة', dt_backup_p: 'نزّل كل ما يمكنك تعديله في ملف واحد، أو استعد المشاريع من ملف نسخة احتياطية. تضاف المشاريع المستوردة كمشاريع جديدة ولا تستبدل الموجودة.',
     dt_export_ws: 'تصدير كل المشاريع', dt_import: 'استيراد نسخة احتياطية', dt_sample: 'تحميل مشاريع نموذجية', dt_sample_done: 'تمت إضافة المشاريع النموذجية',
-    dt_import_h: 'استيراد نسخة احتياطية', dt_import_p: 'اختر ملف نسخة احتياطية أنشأه مدير المشاريع الذكي. تضاف المشاريع التي فيه إلى مساحة عملك كمشاريع جديدة.',
+    dt_import_h: 'استيراد نسخة احتياطية', dt_import_p: 'اختر ملف نسخة احتياطية أنشأه نظام إدارة المشاريع. تضاف المشاريع التي فيه إلى مساحة عملك كمشاريع جديدة.',
     dt_choose: 'اختر ملف النسخة الاحتياطية', dt_importing: 'جار الاستيراد', dt_import_ok: 'تم استيراد {n} مشروع', dt_import_ok_n: 'تم استيراد {n} مشاريع',
     dt_open: 'فتح', dt_none: 'لم يتم اختيار ملف', dt_warnings: 'ملاحظات حول الاستيراد',
     dt_exp_h: 'تصدير هذا المشروع', dt_exp_p: 'نزّل المشروع للاحتفاظ بنسخة أو نقله أو فتح الجدول الزمني في إكسل.',
