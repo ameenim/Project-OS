@@ -1,7 +1,7 @@
 {
   "name": "project-manager-ai",
   "version": "1.3.0",
-  "description": "Project Manager OS app with server side document reading and a private Claude proxy",
+  "description": "Project OS app with server side document reading and a private Claude proxy",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
