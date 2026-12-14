@@ -13,7 +13,7 @@
     const meta = plan.meta;
     const pptx = new window.PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
-    pptx.author = 'Project Manager OS'; pptx.company = 'Project Manager OS'; pptx.title = plan.title; pptx.subject = `${plan.typeTitle} for ${meta.project || ''}`.trim();
+    pptx.author = 'Project OS'; pptx.company = 'Project OS'; pptx.title = plan.title; pptx.subject = `${plan.typeTitle} for ${meta.project || ''}`.trim();
     const png = (im) => 'image/png;base64,' + X.b64(im.data);
     const SH_ = pptx.ShapeType;
     const lh = (w, im) => (w * im.h) / im.w;
@@ -71,7 +71,7 @@
         s.addShape(SH_.roundRect, { x: px + 1.35, y: 1.65, w: 2.4, h: 2.4, fill: { color: T.surface }, line: { color: T.surface, width: 0 }, rectRadius: 0.35 });
         // a client logo keeps its own proportions inside the white square
         const k = Math.min(2.0 / mark.w, 2.0 / mark.h);
-        s.addImage({ data: png(mark), x: px + 2.55 - (mark.w * k) / 2, y: 2.85 - (mark.h * k) / 2, w: mark.w * k, h: mark.h * k, altText: `${plan.brandName || 'Project Manager OS'} mark` });
+        s.addImage({ data: png(mark), x: px + 2.55 - (mark.w * k) / 2, y: 2.85 - (mark.h * k) / 2, w: mark.w * k, h: mark.h * k, altText: `${plan.brandName || 'Project OS'} mark` });
       }
       if (client) {
         const bw = 3.4, bh = 1.0, bx = px + (SW - px - bw) / 2, by = 5.35;
@@ -79,7 +79,7 @@
         const r = Math.min((bw - 0.4) / client.w, (bh - 0.3) / client.h);
         s.addImage({ data: png(client), x: bx + (bw - client.w * r) / 2, y: by + (bh - client.h * r) / 2, w: client.w * r, h: client.h * r, altText: `${meta.client || 'Client'} logo` });
       }
-      if (logo && lay.logo.cover !== 'hidden') s.addImage({ data: png(logo), x: lay.logo.cover === 'left' ? 0.7 : lay.logo.cover === 'center' ? 4.35 - Math.min(2.7, (0.95 * logo.w) / logo.h) / 2 : 8.0 - Math.min(2.7, (0.95 * logo.w) / logo.h), y: 0.65, w: Math.min(2.7, (0.95 * logo.w) / logo.h), h: lh(Math.min(2.7, (0.95 * logo.w) / logo.h), logo), altText: 'Project Manager OS logo' });
+      if (logo && lay.logo.cover !== 'hidden') s.addImage({ data: png(logo), x: lay.logo.cover === 'left' ? 0.7 : lay.logo.cover === 'center' ? 4.35 - Math.min(2.7, (0.95 * logo.w) / logo.h) / 2 : 8.0 - Math.min(2.7, (0.95 * logo.w) / logo.h), y: 0.65, w: Math.min(2.7, (0.95 * logo.w) / logo.h), h: lh(Math.min(2.7, (0.95 * logo.w) / logo.h), logo), altText: 'Project OS logo' });
       s.addText(plan.typeTitle, { x: 0.7, y: 2.1, w: 7.3, h: 0.4, fontFace: F, fontSize: 16, bold: true, color: T.primary, margin: 0 });
       s.addText(plan.title, { x: 0.7, y: 2.55, w: 7.3, h: 1.7, fontFace: FH, fontSize: 38, bold: true, color: T.text, valign: 'top', margin: 0, fit: 'shrink' });
       s.addShape(SH_.rect, { x: 0.7, y: 4.4, w: 1.2, h: 0.07, fill: { color: T.primary }, line: { color: T.primary, width: 0 } });
@@ -323,7 +323,7 @@
     const o = plan.onepager, meta = plan.meta, info = o.info;
     const pptx = new window.PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
-    pptx.author = 'Project Manager OS'; pptx.company = 'Project Manager OS'; pptx.title = plan.title; pptx.subject = `${plan.typeTitle} for ${meta.project || ''}`.trim();
+    pptx.author = 'Project OS'; pptx.company = 'Project OS'; pptx.title = plan.title; pptx.subject = `${plan.typeTitle} for ${meta.project || ''}`.trim();
     const SH_ = pptx.ShapeType;
     const png = (im) => 'image/png;base64,' + X.b64(im.data);
     pptx.defineSlideMaster({ title: 'ONE', background: { color: T.surface }, objects: [] });
@@ -355,7 +355,7 @@
     s.addText(meta.project || plan.title, { x: M, y: 0.22, w: 8.2, h: 0.5, fontFace: FH, fontSize: 24, bold: true, color: T.primary, valign: 'middle', margin: 0, fit: 'shrink' });
     s.addText('Weekly project status', { x: M, y: 0.72, w: 8.2, h: 0.26, fontFace: F, fontSize: 12, color: T.muted, valign: 'middle', margin: 0 });
     const lw = logo ? Math.min(2.0, (0.55 * logo.w) / logo.h) : 0; let rx = SW - M - lw;
-    if (logo) s.addImage({ data: png(logo), x: rx, y: 0.3, w: lw, h: (lw * logo.h) / logo.w, altText: `${plan.brandName || 'Project Manager OS'} logo` });
+    if (logo) s.addImage({ data: png(logo), x: rx, y: 0.3, w: lw, h: (lw * logo.h) / logo.w, altText: `${plan.brandName || 'Project OS'} logo` });
     if (client) {
       const r = Math.min(1.3 / client.w, 0.5 / client.h), cw = client.w * r, ch = client.h * r;
       s.addImage({ data: png(client), x: rx - 0.25 - cw, y: 0.22 + (0.56 - ch) / 2, w: cw, h: ch, altText: `${meta.client || 'Client'} logo` });

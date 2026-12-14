@@ -170,7 +170,7 @@
     src_meeting: 'اجتماع', upd_type_create_item: 'إضافة إلى السجل', upd_type_create_task: 'إنشاء مهمة',
   });
   Object.assign(PM.I18N.en, {
-    nav_brand: 'Brand kit', brand_title: 'Brand kit', brand_sub: 'Logo files for Project Manager OS. Choose the version that matches the background and the space.',
+    nav_brand: 'Brand kit', brand_title: 'Brand kit', brand_sub: 'Logo files for Project OS. Choose the version that matches the background and the space.',
     brand_full: 'Full logo', brand_full_hint: 'Use on websites, documents and presentations. The wordmark follows the language of the product.',
     brand_on_light: 'Light background', brand_on_dark: 'Dark background', brand_en: 'English', brand_ar: 'Arabic',
     brand_icon: 'App icon', brand_icon_hint: 'The mark works alone at small sizes. It is the favicon, the app icon and the avatar.',

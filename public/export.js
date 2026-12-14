@@ -1,4 +1,4 @@
-/* Document export for Project Manager OS.
+/* Document export for Project OS.
    A generated document is stored as Markdown plus a small JSON snapshot of chart data. This file turns that into
    a branded plan (cover, key figures, sections, visuals) and hands it to the Word, PowerPoint or Excel builder.
    The builders and their libraries are loaded only when a file is downloaded.
@@ -281,7 +281,7 @@
       return { heading: s.heading, blocks, ids: [], specs: spec ? [spec] : [] };
     });
     if ((D.kpis || []).length && g.format === 'pptx') sections.unshift({ heading: 'Key figures', blocks: [], ids: [], specs: [], glance: true });
-    return { brand: null, brandName: 'Project Manager OS', layout: planLayout(g), title: g.title, typeTitle: g.type_title || '', meta, date: fmtDate(meta.date), kpis: D.kpis || [], sections, onepager: null, oneSlide: false, data: D.data || null, convert: (n, a, b) => (PM.fx ? PM.fx.convert(n, a, b) : n) };
+    return { brand: null, brandName: 'Project OS', layout: planLayout(g), title: g.title, typeTitle: g.type_title || '', meta, date: fmtDate(meta.date), kpis: D.kpis || [], sections, onepager: null, oneSlide: false, data: D.data || null, convert: (n, a, b) => (PM.fx ? PM.fx.convert(n, a, b) : n) };
   }
   function plan(g) {
     if (g.dashboard) return dashPlan(g);
@@ -298,7 +298,7 @@
     const glanceIds = ['phases', 'status'].filter((id) => has(id, V));
     const all = glanceIds.length ? [{ heading: 'Project at a glance', blocks: [], ids: glanceIds, glance: true }, ...sections] : sections;
     for (const s of all) s.specs = s.ids.flatMap((id) => specsFor(id, V, meta));
-    return { brand: g.brand || null, brandName: g.brand ? (g.template || 'Client template') : 'Project Manager OS', layout: planLayout(g), title: g.title || (def && def.title) || 'Document', typeTitle: g.type_title || (g.custom ? 'Custom document' : (def && def.title) || ''), meta, date: fmtDate(meta.date), kpis: (V && V.kpis) || [], sections: all, onepager: def && def.oneSlide && !g.custom && V ? V.onepager || null : null, oneSlide: !!(def && def.oneSlide && !g.custom) };
+    return { brand: g.brand || null, brandName: g.brand ? (g.template || 'Client template') : 'Project OS', layout: planLayout(g), title: g.title || (def && def.title) || 'Document', typeTitle: g.type_title || (g.custom ? 'Custom document' : (def && def.title) || ''), meta, date: fmtDate(meta.date), kpis: (V && V.kpis) || [], sections: all, onepager: def && def.oneSlide && !g.custom && V ? V.onepager || null : null, oneSlide: !!(def && def.oneSlide && !g.custom) };
   }
 
   // ---------- canvas chart rendering ----------

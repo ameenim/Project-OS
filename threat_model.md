@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Project Manager OS is a Node.js web application (no web framework; a raw `http`
+Project OS is a Node.js web application (no web framework; a raw `http`
 server in `server/app.js`) backed by PostgreSQL (`server/db.js`, `server/store.js`).
 It lets users create projects, schedules, resources, documents, and meetings;
 analyze uploaded documents with Claude; run a Project Chat; and connect external

@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Use before and after any UI change in Project Manager OS. Removes the visual habits that make an interface read as AI generated, while keeping the Project Manager OS design system as the single source of truth.
+description: Use before and after any UI change in Project OS. Removes the visual habits that make an interface read as AI generated, while keeping the Project OS design system as the single source of truth.
 ---
 
 # Unslop

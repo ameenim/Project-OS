@@ -1,4 +1,4 @@
-// Project Manager OS. Serves the app from ./public and the API from ./server, with data in Postgres.
+// Project OS. Serves the app from ./public and the API from ./server, with data in Postgres.
 // Set DATABASE_URL to use Postgres (Replit Postgres). Without it an embedded Postgres in ./data is used for local work.
 // Optional: ANTHROPIC_API_KEY for AI reading of documents, PORT, APP_TZ, SITE_URL, DEMO_ACCOUNT=1.
 'use strict';
@@ -21,7 +21,7 @@ async function main() {
       });
     });
   } catch (error) { await app.close(); throw error; }
-  console.log(`Project Manager OS running on port ${PORT} (${app.db.kind === 'pg' ? 'Postgres' : 'embedded Postgres in ./data'})`);
+  console.log(`Project OS running on port ${PORT} (${app.db.kind === 'pg' ? 'Postgres' : 'embedded Postgres in ./data'})`);
   console.log(`Startup: listening after ${Date.now() - started}ms`);
 
   let closing = false;

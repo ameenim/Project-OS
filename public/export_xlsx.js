@@ -10,7 +10,7 @@
     const E = window.ExcelJS;
     const wb = new E.Workbook();
     const meta = plan.meta;
-    wb.creator = 'Project Manager OS'; wb.title = plan.title; wb.subject = `${plan.typeTitle} for ${meta.project || ''}`.trim(); wb.created = new Date();
+    wb.creator = 'Project OS'; wb.title = plan.title; wb.subject = `${plan.typeTitle} for ${meta.project || ''}`.trim(); wb.created = new Date();
     const A = (h) => 'FF' + h;
     const FONT = X.FONT_NAME;
     const used = new Set();
@@ -68,7 +68,7 @@
       ws.getRow(1).height = 36; ws.getRow(2).height = 18; ws.getRow(3).height = 6;
       const zones = { left: [1, 4], center: [5, 8], right: [9, 12] };
       const logoCol = { left: 0, center: 4, right: 10 };
-      if (logo && lay.logo.header !== 'hidden') { const w = Math.min(170, Math.round((34 * logo.w) / logo.h)); addPic(ws, logo, logoCol[lay.logo.header], 0, w, Math.round((w * logo.h) / logo.w), `${plan.brandName || 'Project Manager OS'} logo`); }
+      if (logo && lay.logo.header !== 'hidden') { const w = Math.min(170, Math.round((34 * logo.w) / logo.h)); addPic(ws, logo, logoCol[lay.logo.header], 0, w, Math.round((w * logo.h) / logo.w), `${plan.brandName || 'Project OS'} logo`); }
       for (const k of ['left', 'center', 'right']) {
         const ln = X.fillTokens(lay.header[k], plan).replace(/\{\{\s*pages?\s*\}\}/g, '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 2);
         if (!ln.length) continue;
