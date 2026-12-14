@@ -22,7 +22,7 @@ const MAX_ATTEMPTS = 5;
 
 // ---------- super admin settings ----------
 const DEFAULTS = {
-  sender_name: 'Project Manager OS',
+  sender_name: 'Project OS',
   reply_to_pm: true,
   link_days_default: 30,
   link_days_max: 90,
