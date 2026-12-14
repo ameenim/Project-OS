@@ -8,7 +8,7 @@
   Object.assign(PM.I18N.en, {
     dt_backup_h: 'Backup and restore', dt_backup_p: 'Download everything you can edit as one file, or bring projects back from a backup file. Imported projects are added as new projects and never replace existing ones.',
     dt_export_ws: 'Export all projects', dt_import: 'Import a backup', dt_sample: 'Load sample projects', dt_sample_done: 'Sample projects added',
-    dt_import_h: 'Import a backup', dt_import_p: 'Choose a backup file made by Project Manager OS. The projects in it are added to your workspace as new projects.',
+    dt_import_h: 'Import a backup', dt_import_p: 'Choose a backup file made by Project OS. The projects in it are added to your workspace as new projects.',
     dt_choose: 'Choose a backup file', dt_importing: 'Importing', dt_import_ok: '{n} project imported', dt_import_ok_n: '{n} projects imported',
     dt_open: 'Open', dt_none: 'No file chosen', dt_warnings: 'Notes about the import',
     dt_exp_h: 'Export this project', dt_exp_p: 'Download the project to keep a copy, move it, or open the schedule in Excel.',

@@ -131,7 +131,7 @@
     clearInterval(S.timer); showLogin(typeof msg === 'string' ? msg : '');
   }
   function showLogin(msg) {
-    $('#app').innerHTML = `<div class="sa-login"><div class="card"><div class="brand" style="padding:0"><img src="brand/mark.svg" alt="" width="32" height="32"><span>Project Manager OS<span class="sa-tag">Super admin</span></span></div>
+    $('#app').innerHTML = `<div class="sa-login"><div class="card"><div class="brand" style="padding:0"><img src="brand/mark.svg" alt="" width="32" height="32"><span>Project OS<span class="sa-tag">Super admin</span></span></div>
       <div><h1 style="font-size:var(--fs-title)">Sign in</h1><p class="muted" style="margin:6px 0 0">Use your normal account. Only super admins can enter.</p></div>
       <form id="lf" novalidate><label class="f">Email<input type="email" name="email" autocomplete="email" required></label><label class="f">Password<input type="password" name="password" autocomplete="current-password" required></label>
       <div class="sa-err" id="lerr" role="alert">${esc(msg || '')}</div><button class="btn primary" style="justify-content:center">Sign in</button></form></div></div>`;
@@ -156,7 +156,7 @@
   function shell() {
     const dark = document.documentElement.dataset.theme === 'dark';
     $('#app').innerHTML = `<div class="shell" id="shell"><button class="btn icon sa-menu-btn" id="menuBtn" aria-label="Open the menu">${ic('menu')}</button>
-      <aside class="sidebar"><div class="brand"><img src="brand/mark.svg" alt="" width="30" height="30"><span>Project Manager OS</span></div><span class="sa-tag" style="align-self:flex-start;margin:0 0 6px 8px">Super admin</span>
+      <aside class="sidebar"><div class="brand"><img src="brand/mark.svg" alt="" width="30" height="30"><span>Project OS</span></div><span class="sa-tag" style="align-self:flex-start;margin:0 0 6px 8px">Super admin</span>
       <nav class="nav" aria-label="Super admin">${NAV.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i)}<span class="nl">${l}</span></a>`).join('')}</nav>
       <div class="sa-side-foot"><b>${esc(S.me.name)}</b><a href="#/diag" class="small muted" ${tip('Open diagnostics')}>Diagnostics, build ${BUILD}</a><span style="overflow:hidden;text-overflow:ellipsis">${esc(S.me.email)}</span>
       <div class="row"><a class="btn sm" href="/app.html">${ic('back')}App</a><button class="btn sm" id="themeBtn" ${tip('Switch between light and dark')}>${ic(dark ? 'sun' : 'moon')}</button><button class="btn sm" id="outBtn" ${tip('Sign out')}>${ic('logout')}</button></div></div></aside>
