@@ -2,7 +2,7 @@
 // It only delivers a finished message. What to send, to whom and when is decided by the email service in ./email.
 // Three settings turn it on:
 //   RESEND_API_KEY  the API key
-//   MAIL_FROM       the sender, for example "Project Manager OS <no-reply@mail.yourdomain.com>"
+//   MAIL_FROM       the sender, for example "Project OS <no-reply@mail.yourdomain.com>"
 //   SITE_URL        the public https address, used to build links. The request address is never trusted for this.
 // Optional: RESEND_WEBHOOK_SECRET verifies the delivery, bounce and complaint events the provider posts back.
 // Without all three, status().configured is false and the sign in page keeps the "ask support" route.

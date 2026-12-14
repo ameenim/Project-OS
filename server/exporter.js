@@ -18,7 +18,7 @@ const byline = (g, P) => `${P.p.name}${P.p.client ? ' for ' + P.p.client : ''}${
 function projectBackup(P, { files = [], by, snapshots = [] } = {}) {
   const data = JSON.parse(JSON.stringify(P, (k, v) => (k.startsWith('_') ? undefined : v)));
   return {
-    format: 'pmai-project', version: VERSION, app: 'Project Manager OS', exported_at: new Date().toISOString(), exported_by: by || null,
+    format: 'pmai-project', version: VERSION, app: 'Project OS', exported_at: new Date().toISOString(), exported_by: by || null,
     project: data,
     snapshots, // the daily key figures behind the trends dashboards, oldest first
     files: files.map((f) => ({ doc_id: f.doc_id, filename: f.filename, mime: f.mime || null, size: f.size, data_base64: f.buffer.toString('base64') })),
@@ -28,7 +28,7 @@ function projectBackup(P, { files = [], by, snapshots = [] } = {}) {
 // The same backup as projectBackup, written straight to text. The project is not copied first, so a large project (a long
 // schedule history, a lot of document text) needs far less memory.
 function projectBackupJson(P, { files = [], by, snapshots = [] } = {}) {
-  const head = { format: 'pmai-project', version: VERSION, app: 'Project Manager OS', exported_at: new Date().toISOString(), exported_by: by || null };
+  const head = { format: 'pmai-project', version: VERSION, app: 'Project OS', exported_at: new Date().toISOString(), exported_by: by || null };
   const fl = files.map((f) => ({ doc_id: f.doc_id, filename: f.filename, mime: f.mime || null, size: f.size, data_base64: f.buffer.toString('base64') }));
   return JSON.stringify(head).slice(0, -1) + ',"project":' + JSON.stringify(P, (k, v) => (k.startsWith('_') ? undefined : v)) + ',"snapshots":' + JSON.stringify(snapshots) + ',"files":' + JSON.stringify(fl) + '}';
 }
@@ -150,7 +150,7 @@ async function toDocx(g, P) {
     }
   }
   const doc = new D.Document({
-    creator: 'Project Manager OS', title: g.title || 'Report',
+    creator: 'Project OS', title: g.title || 'Report',
     numbering: { config: [{ reference: 'num', levels: [0, 1, 2].map((level) => ({ level, format: D.LevelFormat.DECIMAL, text: `%${level + 1}.`, alignment: D.AlignmentType.START })) }] },
     sections: [{ children }],
   });

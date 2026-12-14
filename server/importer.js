@@ -16,8 +16,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isRefKey = (k) => k !== 'owner_id' && (k === 'id' || k.endsWith('_id') || k.endsWith('_ids'));
 
 function prepare(backup, nid, opts = {}) {
-  if (!isObj(backup)) throw bad('This file is not a Project Manager OS backup.');
-  if (backup.format !== 'pmai-project') throw bad(backup.format === 'pmai-workspace' ? 'This is a workspace backup. Import it from the workspace import.' : 'This file is not a Project Manager OS project backup.');
+  if (!isObj(backup)) throw bad('This file is not a Project OS backup.');
+  if (backup.format !== 'pmai-project') throw bad(backup.format === 'pmai-workspace' ? 'This is a workspace backup. Import it from the workspace import.' : 'This file is not a Project OS project backup.');
   const version = Number(backup.version);
   if (!Number.isInteger(version) || version < 1) throw bad('The backup has no valid version.');
   if (version > VERSION) throw bad('This backup was made by a newer version of the app. Update the app and try again.');
