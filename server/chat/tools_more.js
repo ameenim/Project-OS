@@ -180,10 +180,10 @@ module.exports = function build(u) {
       const kind = input.service === 'outlook' ? 'outlook' : 'jira';
       let result;
       const cv = ((await h.call('GET', '/api/connections')).connections || {})[kind] || {};
-      if (cv.managed) return { result: { service: 'Jira', connected: true, site: clip(cv.label || '', 80), note: 'The organization manages this connection. An organization admin can check it on the Integrations page.' }, sources: [{ label: 'Account settings', href: '#/account' }] };
+      if (cv.managed) return { result: { service: 'Jira', connected: true, site: clip(cv.label || '', 80), note: 'The organization manages this connection. An organization admin can check it in Settings, Integrations.' }, sources: [{ label: 'Connections', href: '#/settings/connections' }] };
       try { const r = await h.call('POST', `/api/connections/${kind}/test`, {}); const c = (r.connections || {})[kind] || r; result = { service: kind === 'jira' ? 'Jira' : 'Outlook', works: true, signed_in_as: clip(c.label || r.label || '', 80) || null }; }
       catch (e) { result = { service: kind === 'jira' ? 'Jira' : 'Outlook', works: false, reason: clip(e.message, 200) }; }
-      return { result, sources: [{ label: 'Account settings', href: '#/account' }] };
+      return { result, sources: [{ label: 'Connections', href: '#/settings/connections' }] };
     },
     async list_notifications(h) {
       if (!svc.notifications) return { result: { available: false, items: [] }, sources: [] };

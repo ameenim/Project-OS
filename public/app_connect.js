@@ -1,4 +1,4 @@
-/* Guided Connect wizard for Jira and Outlook, and the connection rows used on the account page, onboarding and project settings. */
+/* Guided Connect wizard for Jira and Outlook, and the connection rows used in Settings, Connections and during onboarding. */
 (function () {
   const PM = window.PM;
   const { esc, t, icon, $, $$, api, toast, modal, busy, state: S } = PM;
@@ -154,7 +154,7 @@
     load().then((x) => { if (x.connected) { step = 2; return drawDone(); } draw(); }).catch((e) => { m.setBody(`<div class="empty small">${esc(e.message)}</div>`); });
   }
 
-  // the rows shown on the account page, in onboarding and in project settings
+  // the rows shown in Settings, Connections and during onboarding
   function rows(c) {
     const row = (kind) => {
       const K = KINDS[kind], x = c[kind] || {};

@@ -11,9 +11,9 @@
     dt_import_h: 'Import a backup', dt_import_p: 'Choose a backup file made by Project OS. The projects in it are added to your workspace as new projects.',
     dt_choose: 'Choose a backup file', dt_importing: 'Importing', dt_import_ok: '{n} project imported', dt_import_ok_n: '{n} projects imported',
     dt_open: 'Open', dt_none: 'No file chosen', dt_warnings: 'Notes about the import',
-    dt_exp_h: 'Export this project', dt_exp_p: 'Download the project to keep a copy, move it, or open the schedule in Excel.',
+    dt_exp_p: 'Download the project to keep a copy, move it, or open the schedule in Excel.',
     dt_exp_json: 'Project backup', dt_exp_json_files: 'Backup with original documents', dt_exp_csv: 'Schedule as CSV', dt_exp_xlsx: 'Schedule as Excel',
-    dt_team_h: 'Project access', dt_team_p: 'The project manager owns the project and is the only person who can delete it. Editors change content. Viewers can only read.',
+    dt_team_p: 'The project manager owns the project and is the only person who can delete it. Editors change content. Viewers can only read.',
     dt_role_manager: 'Project manager', dt_role_editor: 'Editor', dt_role_viewer: 'Viewer', dt_you: 'You',
     dt_invite: 'Add person', dt_invite_ph: 'Email of an existing account', dt_remove: 'Remove', dt_leave: 'Leave project',
     dt_invited: 'Person added', dt_removed: 'Access removed', dt_updated: 'Role updated',
@@ -27,9 +27,9 @@
     dt_import_h: 'استيراد نسخة احتياطية', dt_import_p: 'اختر ملف نسخة احتياطية أنشأه نظام إدارة المشاريع. تضاف المشاريع التي فيه إلى مساحة عملك كمشاريع جديدة.',
     dt_choose: 'اختر ملف النسخة الاحتياطية', dt_importing: 'جار الاستيراد', dt_import_ok: 'تم استيراد {n} مشروع', dt_import_ok_n: 'تم استيراد {n} مشاريع',
     dt_open: 'فتح', dt_none: 'لم يتم اختيار ملف', dt_warnings: 'ملاحظات حول الاستيراد',
-    dt_exp_h: 'تصدير هذا المشروع', dt_exp_p: 'نزّل المشروع للاحتفاظ بنسخة أو نقله أو فتح الجدول الزمني في إكسل.',
+    dt_exp_p: 'نزّل المشروع للاحتفاظ بنسخة أو نقله أو فتح الجدول الزمني في إكسل.',
     dt_exp_json: 'نسخة احتياطية للمشروع', dt_exp_json_files: 'نسخة مع المستندات الأصلية', dt_exp_csv: 'الجدول الزمني بصيغة CSV', dt_exp_xlsx: 'الجدول الزمني بصيغة إكسل',
-    dt_team_h: 'صلاحيات المشروع', dt_team_p: 'مدير المشروع يملك المشروع وهو الوحيد الذي يستطيع حذفه. المحرر يغير المحتوى. المشاهد يقرأ فقط.',
+    dt_team_p: 'مدير المشروع يملك المشروع وهو الوحيد الذي يستطيع حذفه. المحرر يغير المحتوى. المشاهد يقرأ فقط.',
     dt_role_manager: 'مدير المشروع', dt_role_editor: 'محرر', dt_role_viewer: 'مشاهد', dt_you: 'أنت',
     dt_invite: 'إضافة شخص', dt_invite_ph: 'بريد حساب موجود', dt_remove: 'إزالة', dt_leave: 'مغادرة المشروع',
     dt_invited: 'تمت إضافة الشخص', dt_removed: 'تمت إزالة الصلاحية', dt_updated: 'تم تحديث الدور',
@@ -75,7 +75,7 @@
   }
 
   function accountCard() {
-    return `<div class="card mt"><div class="card-head"><h3>${t('dt_backup_h')}</h3></div><p class="small muted" style="margin-top:0">${t('dt_backup_p')}</p>
+    return `<div class="card set-card"><div class="card-head"><h3>${t('dt_backup_h')}</h3></div><p class="small muted" style="margin-top:0">${t('dt_backup_p')}</p>
       <div class="row wrap"><button class="btn" id="dtExpWs">${icon('dl')}${t('dt_export_ws')}</button><button class="btn" id="dtImp">${icon('upload')}${t('dt_import')}</button>${S.user.sample_loaded ? '' : `<button class="btn" id="dtSample">${icon('spark')}${t('dt_sample')}</button>`}</div></div>`;
   }
   function bindAccount(root) {
@@ -85,10 +85,13 @@
   }
 
   const ROLES = ['manager', 'editor', 'viewer'];
-  function projectCards(p) {
-    return `<div class="card"><div class="card-head"><h3>${t('dt_exp_h')}</h3></div><p class="small muted" style="margin-top:0">${t('dt_exp_p')}</p>
-      <div class="row wrap"><button class="btn" data-dtx="json">${icon('dl')}${t('dt_exp_json')}</button><button class="btn" data-dtx="files">${icon('dl')}${t('dt_exp_json_files')}</button><button class="btn" data-dtx="csv">${icon('dl')}${t('dt_exp_csv')}</button><button class="btn" data-dtx="xlsx">${icon('dl')}${t('dt_exp_xlsx')}</button></div></div>
-      <div class="card"><div class="card-head"><h3>${t('dt_team_h')}</h3></div><p class="small muted" style="margin-top:0">${t('dt_team_p')}</p>${p.can_edit === false ? `<div class="banner small mb">${t('dt_viewer_note')}</div>` : ''}<div id="dtMembers">${PM.loader.html({ size: 'sm' })}</div></div>`;
+  // two sections of the project settings
+  function exportCard() {
+    return `<div class="card set-card"><p class="muted">${t('dt_exp_p')}</p>
+      <div class="row wrap"><button class="btn" data-dtx="json">${icon('dl')}${t('dt_exp_json')}</button><button class="btn" data-dtx="files">${icon('dl')}${t('dt_exp_json_files')}</button><button class="btn" data-dtx="csv">${icon('dl')}${t('dt_exp_csv')}</button><button class="btn" data-dtx="xlsx">${icon('dl')}${t('dt_exp_xlsx')}</button></div></div>`;
+  }
+  function accessCard(p) {
+    return `<div class="card set-card"><p class="muted">${t('dt_team_p')}</p>${p.can_edit === false ? `<div class="banner small mb">${t('dt_viewer_note')}</div>` : ''}<div id="dtMembers">${PM.loader.html({ size: 'sm' })}</div></div>`;
   }
   function bindProject(root, p) {
     const slug = (p.name || 'project').replace(/[^\w .-]+/g, '_').trim().slice(0, 80) || 'project';
@@ -127,5 +130,5 @@
     $$('[data-sample]', root).forEach((b) => (b.onclick = () => loadSample(b)));
   }
 
-  PM.data = { importDialog, loadSample, accountCard, bindAccount, projectCards, bindProject, emptyState, bindEmpty };
+  PM.data = { importDialog, loadSample, accountCard, bindAccount, exportCard, accessCard, bindProject, emptyState, bindEmpty };
 })();

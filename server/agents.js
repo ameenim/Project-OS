@@ -5,7 +5,7 @@
 // paused or removed, here or through the API. The work itself still happens in the screens and servers that own it.
 // Custom agents: a person builds an agent as plain data (see normalize), keeps it as a draft, publishes it to the marketplace,
 // and other people add a copy. An agent is never code. Today an agent reads the facts of one project the person can already
-// open and writes findings. It never changes project data. The rules and permission matrix in Setup say how much a person lets
+// open and writes findings. It never changes project data. The rules and permission matrix in Settings say how much a person lets
 // agents do, and they can only make things stricter than the safe defaults.
 
 const err = (status, message) => Object.assign(new Error(message), { status, expose: true });
@@ -291,7 +291,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
   // an agent may not ask for more freedom than the person's own rules allow
   const checkCeiling = async (spec) => {
     const s = await effective(uid());
-    if (modeRank(spec.mode) > modeRank(s.rules.ceiling)) throw err(400, `Your rules allow agents to go up to "${s.rules.ceiling}". Lower this agent or change your rules in Setup.`);
+    if (modeRank(spec.mode) > modeRank(s.rules.ceiling)) throw err(400, `Your rules allow agents to go up to "${s.rules.ceiling}". Lower this agent or change your agent rules in Settings.`);
   };
   on('POST', '/api/agents', async (m, query, b) => {
     await need();
@@ -516,7 +516,7 @@ module.exports = function createAgents({ on, ctx, err: _err, store, P_, stats, r
     if (s.rules.kill_switch) throw err(409, 'All agents are switched off in your Setup. Switch them on to run one.');
     if (!process.env.ANTHROPIC_API_KEY) throw err(503, 'The AI service is not connected on this server');
     const today = num((await q("SELECT count(*) AS c FROM agent_runs WHERE user_id = $1 AND created_at > now() - interval '1 day'", [uid()])).rows[0].c);
-    if (today >= s.rules.daily_runs) throw err(429, `You reached your limit of ${s.rules.daily_runs} agent runs for today. You can raise it in Setup.`);
+    if (today >= s.rules.daily_runs) throw err(429, `You reached your limit of ${s.rules.daily_runs} agent runs for today. You can raise it in Settings, Agent rules.`);
     const P = P_(b && b.project_id, 'viewer');            // only a project the person can already open
     let canEdit = false; try { P_(b && b.project_id, 'editor'); canEdit = true; } catch (e) { canEdit = false; }
     const spec = clean(r.run_spec);

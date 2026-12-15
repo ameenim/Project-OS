@@ -1,9 +1,9 @@
 /* Agents.
-   One place for the agents of the app, in three tabs: My agents, Marketplace and Setup.
+   One place for the agents of the app, in two tabs: My agents and Marketplace.
    My agents shows the built in agents (Thinking Area assistant, document agent, meeting agent and the watcher), which are view only,
    and the agents a person built or added, which they can run, edit, pause, publish and remove.
    Marketplace works like the widget marketplace: starter agents to copy, and agents other people published to add and rate.
-   Setup holds the rules and the permission matrix that limit every agent. An agent reads one project the person can already open
+   The rules and the permission matrix that limit every agent are drawn here and shown in Settings (PM.agentRules). An agent reads one project the person can already open
    and writes findings. It never changes project data. */
 (function () {
   'use strict';
@@ -47,7 +47,7 @@
   const when = (iso) => { try { return new Date(iso).toLocaleString(PM.state.lang === 'ar' ? 'ar' : 'en', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } };
 
   // ---------- the tabs ----------
-  const tabsHtml = (tab, mineN) => `<div class="seg ag-tabs" role="tablist" aria-label="${esc(t('ag_title'))}">${[['mine', 'ag_tab_mine', '#/agents'], ['market', 'ag_tab_market', '#/agents/market'], ['setup', 'ag_tab_setup', '#/agents/setup']].map(([k, label, href]) => `<a role="tab" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}" href="${href}">${esc(t(label))}${k === 'mine' && mineN != null ? `<span class="seg-n">${mineN}</span>` : ''}</a>`).join('')}</div>`;
+  const tabsHtml = (tab, mineN) => `<div class="seg ag-tabs" role="tablist" aria-label="${esc(t('ag_title'))}">${[['mine', 'ag_tab_mine', '#/agents'], ['market', 'ag_tab_market', '#/agents/market']].map(([k, label, href]) => `<a role="tab" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}" href="${href}">${esc(t(label))}${k === 'mine' && mineN != null ? `<span class="seg-n">${mineN}</span>` : ''}</a>`).join('')}</div><a class="btn ghost sm" href="#/settings/agent-rules">${icon('gear')}${esc(t('st_agents_link'))}</a>`;
   const head = (tab, mineN, extra) => `<div class="page-head"><div><h1>${t('ag_title')}</h1><p class="muted">${t('ag_sub')}</p></div>${extra || ''}</div><div class="ag-bar">${tabsHtml(tab, mineN)}</div>`;
 
   // ---------- built in agents (view only) ----------
@@ -310,75 +310,117 @@
     await load();
   }
 
-  // ---------- organization rules, for an Admin or PMO Director ----------
-  async function orgDialog(su, onDone) {
-    let list; try { list = (await api('GET', '/api/agents/org')).orgs; } catch (e) { PM.toast(e.message, 'err'); return; }
-    // every place the person may set rules for: their organization as a whole, and portfolios or programs they manage
-    const targets = [];
-    for (const o of list) {
-      if (o.can_manage) targets.push({ key: `${o.id}:`, ws: o.id, node: null, label: list.length > 1 ? `${o.name}: ${t('ag_org_whole')}` : t('ag_org_whole'), rules: o.rules });
-      for (const n of o.nodes || []) if (n.can_manage) targets.push({ key: `${o.id}:${n.id}`, ws: o.id, node: n.id, label: `${list.length > 1 ? o.name + ': ' : ''}${t('ag_org_kind_' + n.kind)} ${n.name}`, rules: n.rules });
-    }
-    if (!targets.length) return;
-    const lvOpts = (cur, a) => su.levels.map((lv) => `<option value="${lv}" ${cur === lv ? 'selected' : ''} ${lv === 'act' && su.never_act.includes(a) ? 'disabled' : ''}>${esc(t('ag_lv_' + lv))}</option>`).join('');
-    const m = PM.modal({ title: t('ag_org_title'), size: 'md', footer: `<button class="btn ghost" id="orgClear" type="button">${esc(t('ag_org_clear'))}</button><button class="btn" data-close type="button">${esc(t('ag_cancel'))}</button><button class="btn primary" id="orgSave" type="button">${esc(t('ag_su_save'))}</button>`, body: '<div id="orgBody"></div>' });
-    let cur = targets[0];
-    const draw = () => {
-      const r = (cur.rules || { rules: { kill_switch: false, ceiling: 'auto', daily_runs: 100 }, matrix: Object.fromEntries(su.actions.map((a) => [a, su.never_act.includes(a) ? 'never' : 'act'])) });
-      m.$('#orgBody').innerHTML = `<p class="muted">${esc(t('ag_org_sub'))}</p>
-        ${targets.length > 1 ? `<label class="ag-l">${esc(t('ag_org_scope'))}<select id="orgWs">${targets.map((x) => `<option value="${x.key}" ${x.key === cur.key ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>` : ''}
-        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_kill'))}</b></div><button type="button" id="orgKill" class="tgl ${r.rules.kill_switch ? 'on' : ''}" role="switch" aria-checked="${r.rules.kill_switch}" aria-label="${esc(t('ag_su_kill'))}"><i></i></button></div>
-        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_ceiling'))}</b></div><select id="orgCeil" aria-label="${esc(t('ag_su_ceiling'))}">${MODES.map((x) => `<option value="${x}" ${r.rules.ceiling === x ? 'selected' : ''}>${esc(t('ag_mode_' + x))}</option>`).join('')}</select></div>
-        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_runs'))}</b></div><input id="orgRuns" type="number" min="1" max="100" step="1" value="${r.rules.daily_runs}" class="ag-num" aria-label="${esc(t('ag_su_runs'))}"></div>
-        ${su.actions.map((a) => `<div class="ag-rule"><div class="grow"><b>${esc(t('ag_act_' + a))}</b></div><select data-org-act="${a}" aria-label="${esc(t('ag_act_' + a))}">${lvOpts(r.matrix[a], a)}</select></div>`).join('')}`;
-      const ws = m.$('#orgWs'); if (ws) ws.onchange = () => { cur = targets.find((x) => x.key === ws.value); draw(); };
-      m.$('#orgKill').onclick = (e) => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-checked', String(on)); };
+  // ---------- rules: shown in Settings, for one person and for an organization ----------
+  // Every change saves at once. Changes made quickly after each other are sent in order and only the last answer is drawn.
+  function saver(put, done, undo) {
+    let last = 0, chain = Promise.resolve();
+    return () => {
+      const mine = ++last;
+      chain = chain.then(async () => {
+        if (mine !== last) return;
+        try { const r = await put(); if (mine === last) done(r); } catch (e) { PM.toast(e.message, 'err'); if (mine === last) undo(); }
+      });
+      return chain;
     };
-    draw();
-    m.$('#orgSave').onclick = () => PM.busy(m.$('#orgSave'), async () => {
-      const matrix = {}; m.$$('[data-org-act]').forEach((s) => { matrix[s.dataset.orgAct] = s.value; });
-      try { await api('PUT', '/api/agents/org', { workspace_id: cur.ws, node_id: cur.node, rules: { kill_switch: m.$('#orgKill').classList.contains('on'), ceiling: m.$('#orgCeil').value, daily_runs: Number(m.$('#orgRuns').value) }, matrix }); m.close(); PM.toast(t('ag_org_saved'), 'ok'); onDone(); } catch (e) { PM.toast(e.message, 'err'); }
-    });
-    m.$('#orgClear').onclick = () => PM.busy(m.$('#orgClear'), async () => { try { await api('PUT', '/api/agents/org', { workspace_id: cur.ws, node_id: cur.node, clear: true }); m.close(); PM.toast(t('ag_org_cleared'), 'ok'); onDone(); } catch (e) { PM.toast(e.message, 'err'); } });
   }
+  // draws again and puts the keyboard focus back on the control that was in use
+  function redraw(el, html) {
+    const a = document.activeElement, own = a && el.contains(a), sel = !own ? '' : a.id ? '#' + a.id : a.type === 'radio' ? `input[name="${a.name}"][value="${a.value}"]` : a.dataset.orgAct ? `[data-org-act="${a.dataset.orgAct}"]` : '';
+    el.innerHTML = html;
+    const b = sel && el.querySelector(sel); if (b) b.focus();
+  }
+  const runsOf = (inp, was) => { const n = Math.round(Number(inp.value)); const ok = inp.value !== '' && n >= 1 && n <= 100; if (!ok) inp.value = was; return ok ? n : was; };
+  const tgl = (id, on, label) => `<button type="button" id="${id}" class="tgl ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}"><i></i></button>`;
 
-  // ---------- setup: rules and the permission matrix ----------
-  async function setupTab() {
-    const [ov] = await Promise.all([api('GET', '/api/agents')]);
-    let su = ov.setup;
-    const draw = () => {
-      const r = su.rules, auto = r.ceiling === 'auto';
+  async function myRules(el) {
+    let su = (await api('GET', '/api/agents/setup')).setup, saved = su;
+    const send = saver(() => api('PUT', '/api/agents/setup', { rules: su.rules, matrix: su.matrix }), (r) => { su = saved = r.setup; PM.toast(t('ag_su_saved'), 'ok'); draw(); }, () => { su = saved; draw(); });
+    const change = (rules, matrix) => {
+      su = { ...su, rules: { ...su.rules, ...rules }, matrix: { ...su.matrix, ...matrix } };
+      // a level the new ceiling no longer allows moves to the closest one it does
+      su.actions.forEach((a) => { if (su.matrix[a] === 'act' && (su.never_act.includes(a) || su.rules.ceiling !== 'auto')) su.matrix[a] = 'ask'; if (su.rules.ceiling === 'notify' && su.matrix[a] === 'ask') su.matrix[a] = 'never'; });
+      draw(); send();
+    };
+    function draw() {
+      const r = su.rules, auto = r.ceiling === 'auto', held = su.limited_by.length > 0, eff = saved.effective;
+      // what the organization allows, next to the rule it makes stricter
+      const limit = (mine, now, text) => (held && su === saved && mine !== now ? `<div class="small ag-limit">${icon('lock')}${esc(t('st_org_limit', { v: text }))}</div>` : '');
       const row = (a) => {
         const locked = su.never_act.includes(a);
-        return `<tr><th scope="row">${esc(t('ag_act_' + a))}</th>${su.levels.map((lv) => { const off = (lv === 'act' && (locked || !auto)) || (r.ceiling === 'notify' && lv === 'ask'); return `<td><label class="ag-radio ${off ? 'off' : ''}" ${off && lv === 'act' ? `data-tip="${esc(t(locked ? 'ag_mx_locked' : 'ag_mx_needs_auto'))}"` : ''}><input type="radio" name="mx_${a}" value="${lv}" ${su.matrix[a] === lv ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(t('ag_act_' + a) + ': ' + t('ag_lv_' + lv))}"></label></td>`; }).join('')}</tr>`;
+        return `<tr><th scope="row">${esc(t('ag_act_' + a))}${limit(su.matrix[a], eff.matrix[a], t('ag_lv_' + eff.matrix[a]))}</th>${su.levels.map((lv) => { const off = (lv === 'act' && (locked || !auto)) || (r.ceiling === 'notify' && lv === 'ask'); return `<td><label class="ag-radio ${off ? 'off' : ''}" ${off && lv === 'act' ? `data-tip="${esc(t(locked ? 'ag_mx_locked' : 'ag_mx_needs_auto'))}"` : ''}><input type="radio" name="mx_${a}" value="${lv}" ${su.matrix[a] === lv ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(t('ag_act_' + a) + ': ' + t('ag_lv_' + lv))}"></label></td>`; }).join('')}</tr>`;
       };
-      const eff = su.effective.rules;
-      const orgCard = su.limited_by.length || su.org_manage.length ? `<div class="card ag-su"><h2>${esc(t('ag_org_title'))}</h2>${su.limited_by.length ? `<p class="muted">${esc(t('ag_org_by', { names: su.limited_by.join(', ') }))}</p><p>${esc(eff.kill_switch ? t('ag_org_off') : t('ag_org_now', { mode: t('ag_mode_' + eff.ceiling), runs: eff.daily_runs }))}</p>` : ''}${su.org_manage.length ? `<p class="small muted">${esc(t('ag_org_manage', { name: su.org_manage.map((o) => o.name).join(', ') }))}</p><div class="row"><button class="btn" id="orgSet" type="button">${icon('lock')}${esc(t('ag_org_set'))}</button></div>` : ''}</div>` : '';
-      $c().innerHTML = `<div class="page ag-page">${head('setup', ov.custom.length)}${orgCard}
-        <div class="card ag-su"><h2>${esc(t('ag_su_title'))}</h2><p class="muted">${esc(t('ag_su_sub'))}</p>
-          <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_kill'))}</b><div class="small muted">${esc(t('ag_su_kill_d'))}</div></div><button type="button" id="suKill" class="tgl ${r.kill_switch ? 'on' : ''}" role="switch" aria-checked="${r.kill_switch}" aria-label="${esc(t('ag_su_kill'))}"><i></i></button></div>
-          <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_ceiling'))}</b></div><select id="suCeil" aria-label="${esc(t('ag_su_ceiling'))}">${MODES.map((m) => `<option value="${m}" ${r.ceiling === m ? 'selected' : ''}>${esc(t('ag_mode_' + m))}: ${esc(t('ag_mode_' + m + '_d'))}</option>`).join('')}</select></div>
-          <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_runs'))}</b></div><input id="suRuns" type="number" min="1" max="100" step="1" value="${r.daily_runs}" aria-label="${esc(t('ag_su_runs'))}" class="ag-num"></div></div>
-        <div class="card ag-su"><h2>${esc(t('ag_mx_title'))}</h2><p class="muted">${esc(t('ag_mx_sub'))}</p><p class="small muted">${esc(t('ag_mx_later'))}</p>
+      const by = held ? `<div class="banner small mb">${icon('lock')}<div class="grow">${esc(t('ag_org_by', { names: su.limited_by.join(', ') }))}${eff.rules.kill_switch ? ` <b>${esc(t('ag_org_off'))}</b>` : ''}</div></div>` : '';
+      redraw(el, `${by}<div class="card ag-su"><h3>${esc(t('ag_su_title'))}</h3><p class="muted">${esc(t('ag_su_sub'))}</p>
+          <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_kill'))}</b><div class="small muted">${esc(t('ag_su_kill_d'))}</div></div>${tgl('suKill', r.kill_switch, t('ag_su_kill'))}</div>
+          <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_ceiling'))}</b>${limit(r.ceiling, eff.rules.ceiling, t('ag_mode_' + eff.rules.ceiling))}</div><select id="suCeil" aria-label="${esc(t('ag_su_ceiling'))}">${MODES.map((m) => `<option value="${m}" ${r.ceiling === m ? 'selected' : ''}>${esc(t('ag_mode_' + m))}: ${esc(t('ag_mode_' + m + '_d'))}</option>`).join('')}</select></div>
+          <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_runs'))}</b>${limit(r.daily_runs, eff.rules.daily_runs, eff.rules.daily_runs)}</div><input id="suRuns" type="number" min="1" max="100" step="1" value="${r.daily_runs}" aria-label="${esc(t('ag_su_runs'))}" class="ag-num"></div></div>
+        <div class="card ag-su"><h3>${esc(t('ag_mx_title'))}</h3><p class="muted">${esc(t('ag_mx_sub'))}</p>
           <div class="table-wrap"><table class="ag-mx"><thead><tr><th scope="col">${esc(t('ag_mx_action'))}</th>${su.levels.map((lv) => `<th scope="col">${esc(t('ag_lv_' + lv))}</th>`).join('')}</tr></thead><tbody>${su.actions.map(row).join('')}</tbody></table></div>
-          <div class="row ag-su-acts"><button class="btn primary" id="suSave" type="button">${esc(t('ag_su_save'))}</button><button class="btn" id="suReset" type="button">${esc(t('ag_su_reset'))}</button></div></div></div>`;
-      const read = () => { const rules = { kill_switch: document.getElementById('suKill').classList.contains('on'), ceiling: document.getElementById('suCeil').value, daily_runs: Number(document.getElementById('suRuns').value) }; const matrix = {}; su.actions.forEach((a) => { const c = document.querySelector(`input[name=mx_${a}]:checked`); if (c) matrix[a] = c.value; }); return { rules, matrix }; };
-      const os = document.getElementById('orgSet'); if (os) os.onclick = () => orgDialog(su, () => api('GET', '/api/agents/setup').then((x) => { su = x.setup; draw(); }));
-      document.getElementById('suKill').onclick = (e) => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-checked', String(on)); };
-      document.getElementById('suCeil').onchange = () => { const x = read(); su = { ...su, rules: x.rules, matrix: x.matrix }; fixMatrix(); draw(); };
-      const fixMatrix = () => { su.actions.forEach((a) => { if (su.matrix[a] === 'act' && (su.never_act.includes(a) || su.rules.ceiling !== 'auto')) su.matrix[a] = 'ask'; if (su.rules.ceiling === 'notify' && su.matrix[a] === 'ask') su.matrix[a] = 'never'; }); };
-      document.getElementById('suSave').onclick = () => PM.busy(document.getElementById('suSave'), async () => { try { const r2 = await api('PUT', '/api/agents/setup', read()); su = r2.setup; PM.toast(t('ag_su_saved'), 'ok'); draw(); } catch (e) { PM.toast(e.message, 'err'); } });
-      document.getElementById('suReset').onclick = () => PM.busy(document.getElementById('suReset'), async () => { try { const r2 = await api('PUT', '/api/agents/setup', { rules: {}, matrix: {} }); su = r2.setup; PM.toast(t('ag_su_saved'), 'ok'); draw(); } catch (e) { PM.toast(e.message, 'err'); } });
-    };
+          <div class="row ag-su-acts"><button class="btn" id="suReset" type="button">${esc(t('ag_su_reset'))}</button></div></div>`);
+      const $e = (s) => el.querySelector(s);
+      $e('#suKill').onclick = () => change({ kill_switch: !su.rules.kill_switch });
+      $e('#suCeil').onchange = (e) => change({ ceiling: e.target.value });
+      $e('#suRuns').onchange = (e) => { const n = runsOf(e.target, su.rules.daily_runs); if (n !== su.rules.daily_runs) change({ daily_runs: n }); };
+      el.querySelectorAll('.ag-mx input').forEach((i) => { i.onchange = () => change({}, { [i.name.slice(3)]: i.value }); });
+      $e('#suReset').onclick = () => PM.busy($e('#suReset'), async () => {
+        const before = { rules: saved.rules, matrix: saved.matrix };
+        const put = async (body) => { su = saved = (await api('PUT', '/api/agents/setup', body)).setup; if (el.isConnected) draw(); };
+        await put({ rules: {}, matrix: {} });
+        PM.toast(t('ag_su_saved'), 'ok', { label: t('undo'), fn: () => put(before).catch((e) => PM.toast(e.message, 'err')) });
+      });
+    }
     draw();
   }
+
+  // For an Admin or PMO Director the whole organization, for a Program Manager the programs they run.
+  async function orgRules(el, wid) {
+    const [list, su] = await Promise.all([api('GET', '/api/agents/org').then((r) => r.orgs), api('GET', '/api/agents/setup').then((r) => r.setup)]);
+    const targets = [];
+    for (const o of list.filter((x) => Number(x.id) === Number(wid))) {
+      if (o.can_manage) targets.push({ key: 'all', node: null, label: t('ag_org_whole'), rules: o.rules });
+      for (const n of o.nodes || []) if (n.can_manage) targets.push({ key: String(n.id), node: n.id, label: `${t('ag_org_kind_' + n.kind)} ${n.name}`, rules: n.rules });
+    }
+    if (!targets.length) { el.innerHTML = `<div class="card"><h3>${esc(t('ag_org_title'))}</h3><p class="muted">${esc(t('st_no_rules'))}</p></div>`; return; }
+    const OPEN = { rules: { kill_switch: false, ceiling: 'auto', daily_runs: 100 }, matrix: Object.fromEntries(su.actions.map((a) => [a, su.never_act.includes(a) ? 'never' : 'act'])) };
+    const put = (x, rules) => api('PUT', '/api/agents/org', rules ? { workspace_id: Number(wid), node_id: x.node, rules: rules.rules, matrix: rules.matrix } : { workspace_id: Number(wid), node_id: x.node, clear: true });
+    let cur = targets[0];
+    for (const x of targets) { x.now = x.rules || OPEN; x.send = saver(() => put(x, x.now), (r) => { x.rules = x.now = r.rules; PM.toast(t('ag_org_saved'), 'ok'); if (cur === x) draw(); }, () => { x.now = x.rules || OPEN; if (cur === x) draw(); }); }
+    const change = (rules, matrix) => { const x = cur; x.now = { rules: { ...x.now.rules, ...rules }, matrix: { ...x.now.matrix, ...matrix } }; draw(); x.send(); };
+    const lvOpts = (now, a) => su.levels.map((lv) => `<option value="${lv}" ${now === lv ? 'selected' : ''} ${lv === 'act' && su.never_act.includes(a) ? 'disabled' : ''}>${esc(t('ag_lv_' + lv))}</option>`).join('');
+    function draw() {
+      const r = cur.now;
+      redraw(el, `<div class="card ag-su"><h3>${esc(t('ag_org_title'))}</h3><p class="muted">${esc(t('ag_org_sub'))}</p>
+        ${targets.length > 1 ? `<label class="ag-l">${esc(t('ag_org_scope'))}<select id="orgWs">${targets.map((x) => `<option value="${x.key}" ${x === cur ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>` : ''}
+        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_kill'))}</b></div>${tgl('orgKill', r.rules.kill_switch, t('ag_su_kill'))}</div>
+        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_ceiling'))}</b></div><select id="orgCeil" aria-label="${esc(t('ag_su_ceiling'))}">${MODES.map((x) => `<option value="${x}" ${r.rules.ceiling === x ? 'selected' : ''}>${esc(t('ag_mode_' + x))}</option>`).join('')}</select></div>
+        <div class="ag-rule"><div class="grow"><b>${esc(t('ag_su_runs'))}</b></div><input id="orgRuns" type="number" min="1" max="100" step="1" value="${r.rules.daily_runs}" class="ag-num" aria-label="${esc(t('ag_su_runs'))}"></div>
+        ${su.actions.map((a) => `<div class="ag-rule"><div class="grow"><b>${esc(t('ag_act_' + a))}</b></div><select data-org-act="${a}" aria-label="${esc(t('ag_act_' + a))}">${lvOpts(r.matrix[a], a)}</select></div>`).join('')}
+        ${cur.rules ? `<div class="row ag-su-acts"><button class="btn" id="orgClear" type="button">${esc(t('ag_org_clear'))}</button></div>` : ''}</div>`);
+      const $e = (s) => el.querySelector(s);
+      if ($e('#orgWs')) $e('#orgWs').onchange = (e) => { cur = targets.find((x) => x.key === e.target.value); draw(); };
+      $e('#orgKill').onclick = async () => {
+        const x = cur, on = !x.now.rules.kill_switch;
+        if (on && !(await PM.confirmDlg({ title: t('st_kill_q'), message: esc(t('st_kill_p')), ok: t('ag_su_kill'), danger: true }))) return;
+        if (cur === x) change({ kill_switch: on });
+      };
+      $e('#orgCeil').onchange = (e) => change({ ceiling: e.target.value });
+      $e('#orgRuns').onchange = (e) => { const was = cur.now.rules.daily_runs, n = runsOf(e.target, was); if (n !== was) change({ daily_runs: n }); };
+      el.querySelectorAll('[data-org-act]').forEach((s) => { s.onchange = () => change({}, { [s.dataset.orgAct]: s.value }); });
+      if ($e('#orgClear')) $e('#orgClear').onclick = () => PM.busy($e('#orgClear'), async () => {
+        const x = cur, before = x.rules;
+        await put(x, null); x.rules = null; x.now = OPEN; if (el.isConnected) draw();
+        PM.toast(t('ag_org_cleared'), 'ok', { label: t('undo'), fn: async () => { try { x.rules = x.now = (await put(x, before)).rules; if (el.isConnected) draw(); } catch (e) { PM.toast(e.message, 'err'); } } });
+      });
+    }
+    draw();
+  }
+  PM.agentRules = { me: myRules, org: orgRules };
 
   PM.views.agents = async function (key) {
     PM.shell('agents', '');
     try {
       if (key && BUILTIN_KEYS.includes(key)) await builtinDetail(key);
       else if (key === 'market') await marketTab();
-      else if (key === 'setup') await setupTab();
       else await mineTab();
     } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message || t('ag_failed'))}</div></div>`; }
   };

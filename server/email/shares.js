@@ -70,7 +70,7 @@ function createShares({ svc, api }) {
     }
     if (mode === 'email') {
       if (!svc.live()) throw err(400, 'Email is not set up yet. Copy the link instead, or ask the administrator to turn email on.');
-      if (cfg.require_verified_for_share && !(await svc.isVerified(user.id))) throw err(403, 'Confirm your email address first. Open Account settings, then Email, and send yourself the confirmation link.');
+      if (cfg.require_verified_for_share && !(await svc.isVerified(user.id))) throw err(403, 'Confirm your email address first. Open Settings, then Notifications, and send yourself the confirmation link.');
       const st = await svc.stateRow(user.id).catch(() => null);
       if (st && st.prefs && st.prefs.share_blocked) throw err(403, 'Sharing by email is paused for your account. Contact support.');
       const today = Number((await q("SELECT count(*) AS n FROM email_log WHERE template = 'report_shared' AND sender_id = $1 AND created_at > date_trunc('day', now()) AND status NOT IN ('skipped','suppressed','invalid')", [user.id])).rows[0].n);

@@ -37,7 +37,7 @@ class OrgJira {
     const wid = await this.orgs.workspaceOfProject(projectId);
     return wid ? this.row(wid) : null;
   }
-  // The connected Jira of an organization this person belongs to, for the account page.
+  // The connected Jira of an organization this person belongs to, for Settings, Connections.
   async forUser(userId) {
     if (!(await this.orgs.enabled())) return null;
     return this.lag(async () => (await this.q("SELECT c.site_url FROM org_connections c JOIN workspace_members m ON m.workspace_id = c.workspace_id WHERE m.user_id = $1 AND c.kind = 'jira' AND c.secret IS NOT NULL ORDER BY c.workspace_id LIMIT 1", [userId])).rows[0] || null, null);

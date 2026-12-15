@@ -1,0 +1,66 @@
+/* Settings: the section menu, one section at a time, and the rows of a setting. Used by the Settings page and by the Settings
+   tab of a project. Every color, size and radius is a token from tokens.css. */
+.set-wrap > h1 { margin-bottom: 18px; }
+.set-wrap [hidden] { display: none !important; }
+.set-frame { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+.set-body { min-width: 0; max-width: 860px; }
+.set-body > .card, .set-body > div > .card { margin-top: 0; margin-bottom: 16px; }
+.set-body h2 { font-size: var(--fs-title); line-height: 1.25; margin: 0; }
+.set-body h3 { font-size: var(--fs-heading); margin: 0; }
+.set-body h4 { margin: 12px 0 4px; }
+
+.set-nav { position: sticky; top: 16px; display: grid; gap: 24px; }
+.set-group { display: grid; gap: 2px; }
+.set-group h2 { font-size: var(--fs-body); font-weight: var(--fw-head); margin: 0; padding-inline: 12px; overflow-wrap: anywhere; }
+.set-group > .small { padding-inline: 12px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.set-nav a { display: flex; align-items: center; min-height: 36px; padding: 6px 12px; border-radius: var(--r-s); color: var(--muted); text-decoration: none; }
+.set-nav a:hover { background: var(--surface-2); color: var(--text); }
+.set-nav a[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: var(--fw-head); }
+.set-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+label.f.set-pick { display: none; }
+
+.set-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.set-head > .grow { min-width: 220px; }
+.set-head p { margin: 4px 0 0; max-width: 64ch; }
+
+.set-card { display: grid; gap: 0; }
+.set-card > h3 { margin-bottom: 8px; }
+.set-card > p { margin: 0 0 8px; max-width: 70ch; }
+.set-card > .banner { margin: 4px 0 8px; }
+.set-card > .card-head { margin-bottom: 8px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 6px 24px; align-items: center; padding: 14px 0; }
+.set-row + .set-row, .set-row + div > .set-row { border-top: 1px solid var(--border); }
+.set-l { min-width: 0; }
+.set-l label, .set-l b { font-weight: var(--fw-head); color: var(--text); }
+.set-l .small { margin-top: 2px; }
+.set-c { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.set-c > input:not([type="checkbox"]):not([type="file"]), .set-c > select { width: 100%; }
+.set-c > input[type="date"], .set-c > input[type="time"], .set-c > input[type="number"] { max-width: 180px; }
+.set-c > .switch, .set-c > .btn.danger { margin-inline-start: auto; }
+.set-c bdi { overflow-wrap: anywhere; }
+.set-code { user-select: all; overflow-wrap: anywhere; }
+.set-logo { width: 120px; height: 64px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-s); background: var(--surface-2); }
+.set-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.set-danger .set-l b { color: var(--danger); }
+.set-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+.set-acts { display: flex; gap: 8px; margin-top: 8px; }
+
+/* the file input stays reachable with the keyboard, its label is the button people see */
+.sr-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.btn:focus-within:has(.sr-file:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ag-limit { display: flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--warning); font-weight: var(--fw); }
+.set-body .ag-rule > select { width: 320px; max-width: 100%; }
+.ag-limit svg { width: 14px; height: 14px; flex: none; }
+.ag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+@media (max-width: 1100px) { .set-frame { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; } .set-row { grid-template-columns: minmax(0, 1fr) minmax(0, 260px); } }
+@media (max-width: 900px) {
+  .set-frame { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .set-nav { display: none; }
+  label.f.set-pick { display: flex; }
+}
+@media (max-width: 640px) {
+  .set-row { grid-template-columns: minmax(0, 1fr); }
+  .set-row:has(> .set-c > .switch) { grid-template-columns: minmax(0, 1fr) auto; }
+  .set-c > .btn.danger { margin-inline-start: 0; }
+}

@@ -133,7 +133,7 @@ test('the rules limit agents: the ceiling caps the mode and the kill switch stop
   const u = await s.user('Rules');
   await s.call('PUT', '/api/agents/setup', { rules: { ceiling: 'suggest' } }, u.token);
   const tooFree = await s.call('POST', '/api/agents', { ...GOOD, spec: { ...GOOD.spec, mode: 'auto' } }, u.token);
-  assert.equal(tooFree.status, 400); assert.match(tooFree.data.error, /Setup/);
+  assert.equal(tooFree.status, 400); assert.match(tooFree.data.error, /agent rules in Settings/);
   const a = await mk(u.token); const p = await s.project(u.token, 'Alpha');
   await s.call('PUT', '/api/agents/setup', { rules: { ceiling: 'suggest', kill_switch: true } }, u.token);
   const stopped = await s.call('POST', `/api/agents/${a.id}/run`, { project_id: p.id }, u.token);

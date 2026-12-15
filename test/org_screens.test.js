@@ -22,16 +22,17 @@ test('the organization screens have every text in English and Arabic', () => {
   }
 });
 
-test('the organization section is built from Structure, People and Plan and the screens load with the organization group', () => {
+test('Structure stays a screen, the rest of the organization is in Settings, and the screens load with the organization group', () => {
   const html = read('app.html'), app = read('app.js'), org = read('app_org.js');
   assert.match(html, /data-group="org" src="app_org_ui\.js"/);
   assert.ok(html.indexOf('app_org_ui.js') < html.indexOf('app_org_integrations.js') && html.includes('data-group="org" src="app_org_integrations.js"'), 'the Integrations screen loads after the screens it joins');
   assert.ok(html.indexOf('app_org.js') < html.indexOf('app_org_ui.js'), 'the route loads before the screens');
-  for (const k of ['nav_org_structure', 'nav_org_people', 'nav_org_plan']) assert.ok(app.includes(k) || read('app_dash.js').includes(k), k);
+  assert.ok(app.includes('nav_org_structure'));
+  assert.match(read('app_org_ui.js'), /PM\.orgUi = \{ structure, people, plan, ai, security \}/);
   // the older addresses forward and the separate overview page is gone
   assert.match(org, /kind === 'overview'\) \{ location\.replace\('#\/'\)/);
   assert.ok(!/async function overviewPage/.test(org));
-  assert.match(org, /PM\.orgUi\[kind\]/);
+  assert.match(org, /PM\.orgUi\.structure\(wid\)/);
 });
 
 test('the Dashboard offers the organization overview to the roles that run or read the organization', () => {

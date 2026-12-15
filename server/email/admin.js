@@ -16,8 +16,8 @@ const SAMPLE = {
   handover: { name: 'Sara', project: 'Customer Portal Upgrade', org: 'Acme Projects', url: 'https://example.com/app.html' },
   late_tasks: { name: 'Sara', project: 'Customer Portal Upgrade', n: 3, kind: 'tasks', items: [{ title: 'Finish login screens', due: '2026-12-01', late_days: 7 }, { title: 'Review test plan', due: '2026-12-03', late_days: 5 }], url: 'https://example.com/app.html' },
   digest: { name: 'Sara', date: '2026-12-08', sections: [{ project: 'Customer Portal Upgrade', late_tasks: 3, late_payments: 1 }, { project: 'Data Migration', late_tasks: 1, late_payments: 0 }], plan: 'Your trial ends soon.', url: 'https://example.com/app.html' },
-  trial_ending: { name: 'Sara', days: 3, url: 'https://example.com/app.html#/account' },
-  ai_units_low: { name: 'Sara', pct: 80, url: 'https://example.com/app.html#/account' },
+  trial_ending: { name: 'Sara', days: 3, url: 'https://example.com/app.html#/settings/billing' },
+  ai_units_low: { name: 'Sara', pct: 80, url: 'https://example.com/app.html#/settings/billing' },
 };
 
 function register({ on, audit, idOf, page, like }, { svc }) {

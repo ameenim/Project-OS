@@ -101,7 +101,7 @@
         ${tabs}
         ${syncBar}
         ${view === 'history' ? hist : `        ${guide ? `<div class="upd-guide" role="note"><ol><li><span>1</span><div><b>${t('upd_g1_t')}</b><div class="small muted">${t('upd_g1_b')}</div></div></li><li><span>2</span><div><b>${t('upd_g2_t')}</b><div class="small muted">${t('upd_g2_b')}</div></div></li><li><span>3</span><div><b>${t('upd_g3_t')}</b><div class="small muted">${t('upd_g3_b')}</div></div></li></ol><button type="button" class="btn ghost icon sm" data-hide-guide aria-label="${t('close')}" data-tip="${t('upd_hide_guide')}">${icon('x')}</button></div>` : ''}
-        ${p.auto_apply ? `<div class="banner ok mb small">${icon('spark')}<div>${t('auto_on', { n: Math.round(p.auto_threshold * 100) })} <a href="#/p/${p.id}/settings">${t('change')}</a></div></div>` : ''}
+        ${p.auto_apply ? `<div class="banner ok mb small">${icon('spark')}<div>${t('auto_on', { n: Math.round(p.auto_threshold * 100) })} <a href="#/p/${p.id}/settings/links">${t('change')}</a></div></div>` : ''}
         <div class="upd-stats">${stat('pending', 'upd_s_waiting', '', 'inbox')}${stat('applied', 'upd_s_applied', '', 'check')}${stat('other', 'upd_s_other', '', 'x')}</div>
         <div class="upd-bar2"><div class="upd-filter"><span class="small muted">${t('upd_source')}</span><div class="seg wrap" role="group" aria-label="${esc(t('upd_source'))}">${['all', ...srcs].map((k) => `<button type="button" class="${src === k ? 'on' : ''}" data-src="${k}" aria-pressed="${src === k}">${k === 'all' ? t('all') : esc(srcLabel(k))}<span class="seg-n">${k === 'all' ? bySrc.length : bySrc.filter((r) => r.source === k).length}</span></button>`).join('')}</div></div>
           ${filter === 'pending' && safeN ? `<button class="btn good" data-all>${icon('check')}${t('upd_apply_safe', { n: safeN })}</button>` : ''}</div>
@@ -115,7 +115,8 @@
       $$('[data-conn]', root).forEach((c) => (c.onclick = () => PM.connect.wizard(c.dataset.conn, async () => { try { S.status = (await api('GET', '/api/me')).status; } catch (e) { /* ignore */ } draw(); toast(t('upd_after_conn')); })));
       $$('[data-add]', root).forEach((c) => (c.onclick = addDialog));
       $$('[data-view]', root).forEach((c) => (c.onclick = () => { view = c.dataset.view; draw(); }));
-      $$('[data-sched]', root).forEach((c) => (c.onclick = schedDialog));
+      // the schedule is a setting of the project
+      $$('[data-sched]', root).forEach((c) => (c.onclick = () => { location.hash = `#/p/${p.id}/settings/links`; }));
       $$('[data-sync]', root).forEach((c) => (c.onclick = () => sync(c)));
       $$('[data-apply]', root).forEach((b) => (b.onclick = async () => {
         const r = rows.find((x) => x.id === Number(b.dataset.apply));
@@ -164,26 +165,6 @@
         if (!body) { m.$('#msgBody').focus(); return; }
         const r = await busy(m.$('#msgGo'), () => api('POST', `/api/projects/${p.id}/messages`, { source: m.$('#msgSrc').value, sender: m.$('#msgFrom').value, body }));
         if (r) { m.close(); toast(t('msg_analyzed', { n: r.rows }), 'ok'); filter = 'pending'; src = 'all'; reload(); }
-      };
-    }
-
-    // the automatic sync schedule, saved on the server so it keeps running when nobody has the page open
-    function schedDialog() {
-      const cur = sh.schedule || { mode: 'off', time: '08:00' }, st = S.status || {};
-      const modes = ['off', 'hourly', 'every4h', 'daily', 'weekdays'];
-      const m = modal({ title: t('sh_sched_title'), body: `<p class="muted" style="margin-top:0">${t('sh_sched_lead')}</p>
-        ${!st.graph && !st.jira ? `<div class="banner mb small">${icon('alert')}<div>${t('sh_need_conn')}</div></div>` : ''}
-        <div class="sh-modes" role="radiogroup" aria-label="${esc(t('sh_freq'))}">${modes.map((k) => `<label class="sh-mode ${cur.mode === k ? 'on' : ''}"><input type="radio" name="shMode" value="${k}" ${cur.mode === k ? 'checked' : ''}><span>${t('sh_f_' + k)}</span></label>`).join('')}</div>
-        <label class="f sh-time" id="shTimeRow">${t('sh_time')}<input type="time" id="shTime" value="${esc(cur.time || '08:00')}"></label>`,
-        footer: `<button class="btn" data-close>${t('cancel')}</button><button class="btn primary" id="shSave">${icon('check')}${t('sh_save')}</button>` });
-      const mode = () => (m.$('input[name=shMode]:checked') || {}).value || 'off';
-      const fit = () => { m.$('#shTimeRow').hidden = !['daily', 'weekdays'].includes(mode()); [...m.el.querySelectorAll('.sh-mode')].forEach((l) => l.classList.toggle('on', l.querySelector('input').checked)); };
-      m.el.querySelectorAll('input[name=shMode]').forEach((i) => (i.onchange = fit)); fit();
-      m.$('#shSave').onclick = async () => {
-        const time = m.$('#shTime').value || '08:00';
-        const r = await busy(m.$('#shSave'), () => api('PUT', `/api/projects/${p.id}/sync-schedule`, { mode: mode(), time, tzo: new Date().getTimezoneOffset() }));
-        if (!r) return;
-        sh = r; m.close(); toast(r.next ? t('sh_saved_on', { d: fdt(r.next) }) : t('sh_saved_off'), 'ok'); draw();
       };
     }
 
@@ -630,7 +611,7 @@
     let proj = p;
     // a person with view only access, and anyone in a closed project, reads the settings. The server refuses the change as well.
     const closed = p.status === 'closed', ro = p.can_edit === false || closed, dis = ro ? 'disabled' : '';
-    let team = (await api('GET', `/api/projects/${p.id}/resources`)).resources;
+    let team = [];
     const DAYS = [0, 1, 2, 3, 4, 5, 6];
     const dayName = (d) => new Intl.DateTimeFormat(S.lang === 'ar' ? 'ar' : 'en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + d)));
     const save = async (body, btn) => { const r = await busy(btn, () => api('PUT', `/api/projects/${p.id}`, body)); if (r) { proj = r.project; S.project = r.project; toast(t('saved'), 'ok'); } return r; };
@@ -638,7 +619,7 @@
     // ----- Team card: grouped by organization, searchable, edit in a dialog -----
     const TM_PAGE = 5;
     let tmQ = '', tmPage = 1, tmSort = { k: 'name', dir: 1 };
-    const reloadTeam = async () => { team = (await api('GET', `/api/projects/${p.id}/resources`)).resources; if (!stale(token)) drawTeam(); };
+    const reloadTeam = async () => { team = (await api('GET', `/api/projects/${p.id}/resources`)).resources; drawTeam(); };
     const tmFields = (r) => ({ name: r.name, role: r.role || '', organization: r.organization || '', email: r.email || '', teams_name: r.teams_name || '', jira_account: r.jira_account || '' });
     const tmMatch = (r, q) => !q || [r.name, r.role, r.organization, r.email, r.teams_name, r.jira_account].some((x) => String(x || '').toLowerCase().includes(q));
     const tmCols = [['name', 'name'], ['role', 'role'], ['organization', 'tx_org'], ['email', 'email'], ['teams_name', 'Teams'], ['jira_account', 'Jira']];
@@ -649,10 +630,9 @@
     };
     function drawTeam() {
       const card = $('#teamCard', root); if (!card) return;
-      card.innerHTML = `<div class="card-head"><h3 class="tm-title">${t('team')}</h3><span class="chip" aria-label="${team.length}">${team.length}</span><span class="grow"></span>${ro ? '' : `<button type="button" class="btn sm" id="r_extract" data-tip="${esc(t('tx_tip'))}">${icon('spark')}${t('tx_btn')}</button><button type="button" class="btn sm primary" id="r_add">${icon('plus')}${t('tm_add')}</button>`}</div>
+      card.innerHTML = `<div class="card-head"><h3 class="tm-title">${t('st_p_team_h')}</h3><span class="chip" aria-label="${team.length}">${team.length}</span><span class="grow"></span>${ro ? '' : `<button type="button" class="btn sm" id="r_extract" data-tip="${esc(t('tx_tip'))}">${icon('spark')}${t('tx_btn')}</button><button type="button" class="btn sm primary" id="r_add">${icon('plus')}${t('tm_add')}</button>`}</div>
         ${(() => { const gaps = team.filter((r) => !r.role || !r.email).length; return gaps && !ro ? `<div class="banner warn small mb" role="status"><span class="grow">${esc(t('tm_gaps', { n: gaps, total: team.length }))}</span></div>` : ''; })()}
-        ${team.length ? `<div class="tm-search"><span class="tm-search-i">${icon('search')}</span><input type="search" id="tmQ" value="${esc(tmQ)}" placeholder="${esc(t('tm_search'))}" aria-label="${esc(t('tm_search'))}"></div><div id="tmList"></div>` : `<div class="empty small">${t('no_team')}</div>`}
-        <div class="small muted mt">${t('team_hint')}</div>`;
+        ${team.length ? `<div class="tm-search"><span class="tm-search-i">${icon('search')}</span><input type="search" id="tmQ" value="${esc(tmQ)}" placeholder="${esc(t('tm_search'))}" aria-label="${esc(t('tm_search'))}"></div><div id="tmList"></div>` : `<div class="empty small">${t('no_team')}</div>`}`;
       if (team.length) { drawTeamList(); const q = $('#tmQ', card); q.oninput = PM.debounce(() => { tmQ = q.value; tmPage = 1; drawTeamList(); }, 160); }
       if (ro) return;
       $('#r_add', card).onclick = () => personDialog(null);
@@ -717,38 +697,127 @@
         toast(t('tx_added', { n: ids.length }), 'ok', { label: t('undo'), fn: async () => { for (const id of ids) await api('DELETE', `/api/projects/${p.id}/resources/${id}`); await reloadTeam(); } });
       };
     }
-    // Holidays and the logo are saved at once. Only their own part of the page is drawn again, so text typed in the other cards stays.
+    // Holidays and the logo are saved at once. Only their own part of the page is drawn again, so text typed in the other fields stays.
     const holsHtml = () => proj.holidays.map((h) => `<span class="chip">${h}${ro ? '' : ` <a href="#" role="button" data-rmh="${h}" aria-label="${esc(t('hol_remove', { d: h }))}">${icon('x')}</a>`}</span>`).join('') || `<span class="small faint">${t('no_holidays')}</span>`;
-    const logoHtml = () => (proj.client_logo ? `<img src="${esc(proj.client_logo)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">` : `<span class="faint small">${t('no_logo')}</span>`);
-    function draw() {
-      if (stale(token)) return;
-      root.innerHTML = `<div class="page set-page"><div class="col gap-lg set-cols">
-        <div class="card"><div class="card-head"><h3>${t('general')}</h3></div><div class="row gap-lg wrap" style="align-items:flex-start"><div style="width:160px"><div class="small muted" style="margin-bottom:6px">${t('client_logo')}</div><div id="logoBox" style="height:90px;border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;background:var(--surface-2);overflow:hidden">${logoHtml()}</div>${ro ? '' : `<label class="btn sm mt" style="width:100%;justify-content:center"><input type="file" id="logoF" accept="image/*" class="hidden">${icon('upload')}${t('upload_logo')}</label>`}</div>
-          <div class="grow form-grid"><label class="f">${t('project_name')}<input type="text" id="s_name" value="${esc(proj.name)}" ${dis}></label><label class="f">${t('project_code')}<input type="text" id="s_code" value="${esc(proj.code || '')}" ${dis}></label><label class="f">${t('client')}<input type="text" id="s_client" value="${esc(proj.client || '')}" ${dis}></label>
-          <label class="f">${t('currency')}<input type="text" id="s_cur" value="${esc(proj.currency || '')}" maxlength="3" style="text-transform:uppercase" ${dis}></label><label class="f">${t('project_value')}<input type="number" id="s_val" value="${proj.value ?? ''}" ${dis}></label><label class="f">${t('status')}<select id="s_status" ${dis}>${closed ? `<option value="closed" selected>${t('pc_closed')}</option>` : ''}<option value="active" ${proj.status === 'active' ? 'selected' : ''}>${t('active')}</option><option value="archived" ${proj.status === 'archived' ? 'selected' : ''}>${t('archived')}</option></select></label>
-          <label class="f">${t('start')}<input type="date" id="s_start" value="${proj.start_date || ''}" ${dis}></label><label class="f">${t('finish')}<input type="date" id="s_end" value="${proj.end_date || ''}" ${dis}></label></div></div>${ro ? '' : `<div class="row mt"><button class="btn primary" id="saveGen">${t('save')}</button></div>`}</div>
-        <div class="card"><div class="card-head"><h3>${t('working_time')}</h3></div><div class="row wrap" style="gap:14px">${DAYS.map((d) => `<label class="check"><input type="checkbox" data-day="${d}" ${proj.work_days.includes(d) ? 'checked' : ''} ${dis}>${dayName(d)}</label>`).join('')}</div>
-          <div class="form-grid mt" style="max-width:420px"><label class="f">${t('work_start')}<input type="time" id="s_ws" value="${proj.work_start || '08:00'}" ${dis}></label><label class="f">${t('work_end')}<input type="time" id="s_we" value="${proj.work_end || '17:00'}" ${dis}></label></div>
-          <div class="mt"><div class="small muted" style="margin-bottom:6px">${t('holidays')}</div><div class="row wrap"><div class="row wrap" id="hols">${holsHtml()}</div>${ro ? '' : `<input type="date" id="holNew" style="width:auto" aria-label="${esc(t('holidays'))}"><button class="btn sm" id="holAdd">${t('add')}</button>`}</div></div>
-          ${ro ? '' : `<div class="small muted mt">${t('calendar_note')}</div><div class="row mt"><button class="btn primary" id="saveCal">${t('save')}</button></div>`}</div>
-        <div class="card" id="teamCard"></div>
-        <div class="card"><div class="card-head"><h3>${t('pl_title')}</h3></div><div class="small muted mb">${t('pl_hint')}</div><div class="form-grid"><label class="f">${t('pl_sp')}<input type="url" id="s_sp" value="${esc(proj.sharepoint_url || '')}" placeholder="https://company.sharepoint.com/sites/project" ${dis}></label><label class="f">${t('pl_jira')}<input type="url" id="s_jiraurl" value="${esc(proj.jira_url || '')}" placeholder="https://company.atlassian.net/browse/PROJ" ${dis}></label></div><div class="pj-box" id="pjBox" role="status" hidden></div>
-          <div class="row mt">${ro ? '' : `<button class="btn primary" id="saveLinks">${t('save')}</button>`}<span class="small muted" id="plConnNote" ${ro ? 'hidden' : ''}>${t('pl_conn_note')} <a href="#/account">${t('pl_conn_go')}</a></span></div></div>
-        <div class="card"><div class="card-head"><h3>${t('auto_card')}</h3></div>
-          <div class="row" style="gap:16px"><label class="switch"><input type="checkbox" id="s_auto" aria-label="${esc(t('auto_apply'))}" ${proj.auto_apply ? 'checked' : ''} ${dis}><span></span></label><div class="grow"><b>${t('auto_apply')}</b><div class="small muted">${t('auto_apply_hint')}</div></div><label class="f" style="width:130px">${t('threshold')} %<input type="number" id="s_thr" min="50" max="100" value="${Math.round((proj.auto_threshold || 0.9) * 100)}" ${dis}></label></div>
-          ${ro ? '' : `<div class="row mt"><button class="btn primary" id="saveInt">${t('save')}</button></div>`}</div>
-        ${PM.data.projectCards(proj)}
-        <div class="card"><div class="card-head"><h3 style="color:var(--danger)">${t('danger_zone')}</h3></div><div class="row"><div class="grow small muted">${proj.can_delete === false ? t('delete_project_pm_only') : t('delete_project_hint')}</div>${proj.can_delete === false ? '' : `<button class="btn danger" id="delProj">${icon('trash')}${t('delete_project')}</button>`}</div></div></div></div>`;
-      bind();
-      drawTeam();
-      PM.data.bindProject(root, proj);
+    const logoHtml = () => (proj.client_logo ? `<img src="${esc(proj.client_logo)}" alt="">` : `<span class="faint small">${t('no_logo')}</span>`);
+
+    // ----- one section at a time, with the same menu, rows and saving rule as the main Settings page (app_settings.js) -----
+    const { head, row, sw } = PM.settings, { form, bar } = PM.guard;
+    const canArchive = !ro, canDelete = p.can_delete !== false;
+    const SECTIONS = [['general', 'st_general'], ['calendar', 'st_p_calendar'], ['team', 'st_p_team'], ['access', 'st_p_access'], ['links', 'st_p_links'], ['export', 'st_p_export'], ...(canArchive || canDelete ? [['end', 'st_p_end']] : [])];
+    const want = q && q.get ? q.get('section') : null, sec = SECTIONS.some((x) => x[0] === want) ? want : 'general';
+    const field = (id, key, label, type, val, more) => row(label, '', `<input type="${type}" id="${id}" data-f="${key}" value="${esc(val ?? '')}" ${more || ''} ${dis}>`, id);
+    const list = (id, opts, cur, more) => `<select id="${id}" ${more || ''} ${dis}>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    const note = p.can_edit === false ? `<p class="banner small">${icon('lock')}<span class="grow">${t('st_viewonly')}</span></p>` : '';
+    let el; // the body of the open section
+    const wait = () => { el.innerHTML = `<div class="card">${PM.skeleton.list(4)}</div>`; };
+    // the header of the project shows the name, the client and the dates, so it is drawn again after they change
+    const freshHead = () => { const at = location.hash, here = el; setTimeout(() => { if (here.isConnected && location.hash === at) PM.refresh(); }, 0); };
+
+    const sections = {
+      general() {
+        const known = Object.keys(PM.fx.rates), cur = proj.currency || '';
+        const currencies = [['', t('st_no_cur')], ...(cur && !known.includes(cur) ? [[cur, cur]] : []), ...known.map((c) => [c, c])];
+        el.innerHTML = `${head(t('st_general'), t('st_p_general_p'))}${note}<div class="card set-card" id="psGen">
+          ${row(t('client_logo'), '', `<div class="set-logo" id="logoBox">${logoHtml()}</div>${ro ? '' : `<label class="btn"><input type="file" id="logoF" accept="image/*" class="sr-file">${icon('upload')}${t('upload_logo')}</label>`}`)}
+          ${field('s_name', 'name', t('project_name'), 'text', proj.name)}${field('s_code', 'code', t('project_code'), 'text', proj.code)}${field('s_client', 'client', t('client'), 'text', proj.client)}
+          ${row(t('currency'), '', list('s_cur', currencies, cur, 'data-f="currency"'), 's_cur')}${field('s_val', 'value', t('project_value'), 'number', proj.value)}
+          ${field('s_start', 'start_date', t('start'), 'date', proj.start_date)}${field('s_end', 'end_date', t('finish'), 'date', proj.end_date)}
+          ${ro ? '' : bar('saveGen')}</div>`;
+        if (ro) return;
+        form($('#psGen', el), async (v) => { if (!(await save(v))) return false; freshHead(); return true; });
+        $('#logoF', el).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', `/api/projects/${p.id}/logo`, fd)); e.target.value = ''; if (r) { proj = { ...proj, ...r.project }; S.project = proj; toast(t('saved'), 'ok'); drawLogo(); } };
+      },
+
+      calendar() {
+        el.innerHTML = `${head(t('st_p_calendar'), t('calendar_note'))}${note}<div class="card set-card">
+          ${row(t('st_days'), '', `<div class="row wrap" id="days" role="group" aria-label="${esc(t('st_days'))}">${DAYS.map((d) => `<label class="check"><input type="checkbox" data-day="${d}" ${proj.work_days.includes(d) ? 'checked' : ''} ${dis}>${dayName(d)}</label>`).join('')}</div>`)}
+          ${row(t('holidays'), '', `<div class="row wrap" id="hols">${holsHtml()}</div>${ro ? '' : `<div class="row"><input type="date" id="holNew" aria-label="${esc(t('holidays'))}"><button class="btn" id="holAdd" type="button">${t('add')}</button></div>`}`)}</div>
+          <div class="card set-card" id="psHours"><h3>${t('st_hours')}</h3><p class="small muted">${t('st_hours_p')}</p>${field('s_ws', 'work_start', t('work_start'), 'time', proj.work_start || '08:00')}${field('s_we', 'work_end', t('work_end'), 'time', proj.work_end || '17:00')}${ro ? '' : bar('saveHours')}</div>`;
+        if (ro) return;
+        $('#days', el).onchange = async (e) => {
+          const boxes = $$('[data-day]', el), days = boxes.filter((c) => c.checked).map((c) => Number(c.dataset.day));
+          if (!days.length) { e.target.checked = true; toast(t('st_days_min'), 'err'); return; }
+          boxes.forEach((c) => { c.disabled = true; });
+          const ok = await save({ work_days: days });
+          boxes.forEach((c) => { c.disabled = false; if (!ok) c.checked = proj.work_days.includes(Number(c.dataset.day)); });
+          e.target.focus();
+        };
+        $('#holAdd', el).onclick = async (e) => { const inp = $('#holNew', el), d = inp.value; if (!d) { inp.focus(); return; } if (proj.holidays.includes(d)) { inp.value = ''; return; } if (await save({ holidays: [...proj.holidays, d] }, e.currentTarget)) { $('#hols', el).innerHTML = holsHtml(); inp.value = ''; } };
+        $('#hols', el).onclick = async (e) => { const a = e.target.closest('[data-rmh]'); if (!a) return; e.preventDefault(); if (await save({ holidays: proj.holidays.filter((h) => h !== a.dataset.rmh) })) $('#hols', el).innerHTML = holsHtml(); };
+        form($('#psHours', el), async (v) => !!(await save(v)));
+      },
+
+      async team() {
+        wait();
+        team = (await api('GET', `/api/projects/${p.id}/resources`)).resources;
+        el.innerHTML = `${head(t('st_p_team'), t('st_p_team_p'))}${note}<div class="card" id="teamCard"></div>`;
+        drawTeam();
+      },
+
+      access() { el.innerHTML = `${head(t('st_p_access'))}${PM.data.accessCard(proj)}`; PM.data.bindProject(el, proj); },
+      export() { el.innerHTML = `${head(t('st_p_export'))}${PM.data.exportCard()}`; PM.data.bindProject(el, proj); },
+
+      async links() {
+        wait();
+        const here = el;
+        let sh = null; try { sh = await api('GET', `/api/projects/${p.id}/sync-history`); } catch (e) { /* the other cards still work */ }
+        const st = S.status || {}, cur = (sh && sh.schedule) || { mode: 'off', time: '08:00' }, timed = (m) => ['daily', 'weekdays'].includes(m);
+        const pct = Math.round((proj.auto_threshold || 0.9) * 100), steps = [...new Set([50, 60, 70, 80, 90, 95, 100, pct])].sort((a, b) => a - b);
+        here.innerHTML = `${head(t('st_p_links'), t('st_p_links_p'))}${note}<div class="card set-card" id="psLinks"><h3>${t('st_p_links_h')}</h3>
+          ${field('s_sp', 'sharepoint_url', t('pl_sp'), 'url', proj.sharepoint_url, 'placeholder="https://company.sharepoint.com/sites/project"')}${field('s_jiraurl', 'jira_url', t('pl_jira'), 'url', proj.jira_url, 'placeholder="https://company.atlassian.net/browse/PROJ"')}
+          <div class="pj-box" id="pjBox" role="status" hidden></div>${ro ? '' : bar('saveLinks')}<p class="small muted" id="plConnNote" ${ro ? 'hidden' : ''}>${t('pl_conn_note')} <a href="#/settings/connections">${t('pl_conn_go')}</a></p></div>
+          ${sh ? `<div class="card set-card"><h3>${t('sh_sched_title')}</h3><p class="small muted">${t('sh_sched_lead')}</p>${!st.graph && !st.jira && !ro ? `<div class="banner small">${icon('alert')}<div class="grow">${t('sh_need_conn')}</div></div>` : ''}
+            ${row(t('sh_freq'), '', list('shMode', ['off', 'hourly', 'every4h', 'daily', 'weekdays'].map((m) => [m, t('sh_f_' + m)]), cur.mode), 'shMode')}<div id="shTimeRow" ${timed(cur.mode) ? '' : 'hidden'}>${row(t('sh_time'), '', `<input type="time" id="shTime" value="${esc(cur.time || '08:00')}" ${dis}>`, 'shTime')}</div></div>` : ''}
+          <div class="card set-card"><h3>${t('auto_card')}</h3>${row(t('st_auto'), t('auto_apply_hint'), sw('s_auto', t('st_auto'), proj.auto_apply, dis))}
+            <div id="thrRow" ${proj.auto_apply ? '' : 'hidden'}>${row(t('st_thr'), '', list('s_thr', steps.map((n) => [n, t('st_thr_n', { n })]), pct), 's_thr')}</div></div>`;
+        bindJira(here);
+        if (ro) return;
+        form($('#psLinks', here), async (v) => { if (!(await save({ ...v, jira_url: v.jira_url.trim() }))) return false; freshHead(); return true; });
+        const mode = $('#shMode', here), time = $('#shTime', here);
+        const sched = async () => {
+          const r = await busy(null, () => api('PUT', `/api/projects/${p.id}/sync-schedule`, { mode: mode.value, time: time.value || '08:00', tzo: new Date().getTimezoneOffset() }));
+          if (r) { sh = r; toast(r.next ? t('sh_saved_on', { d: new Date(r.next).toLocaleString(S.lang === 'ar' ? 'ar-AE' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) }) : t('sh_saved_off'), 'ok'); } else { mode.value = sh.schedule.mode; time.value = sh.schedule.time || '08:00'; }
+          $('#shTimeRow', here).hidden = !timed(mode.value);
+        };
+        if (mode) { mode.onchange = sched; time.onchange = sched; }
+        const on = $('#s_auto', here), thr = $('#s_thr', here);
+        on.onchange = async () => { on.disabled = true; if (!(await save({ auto_apply: on.checked }))) on.checked = !on.checked; on.disabled = false; $('#thrRow', here).hidden = !on.checked; };
+        thr.onchange = async () => { if (!(await save({ auto_threshold: Number(thr.value) / 100 }))) thr.value = Math.round((proj.auto_threshold || 0.9) * 100); };
+      },
+
+      end() {
+        const off = proj.status === 'archived';
+        const arch = !canArchive ? '' : `<div class="card set-card">${row(t('st_archive'), t(off ? 'st_archived_h' : 'st_archive_h'), `<button class="btn" id="archProj" type="button">${t(off ? 'st_restore' : 'st_archive')}</button>`)}</div>`;
+        el.innerHTML = `${head(t('st_p_end'), t('st_p_end_p'))}${arch}<div class="card set-card set-danger">${row(t('delete_project'), t(canDelete ? 'delete_project_hint' : 'delete_project_pm_only'), canDelete ? `<button class="btn danger" id="delProj" type="button">${icon('trash')}${t('delete_project')}</button>` : '')}</div>`;
+        const a = $('#archProj', el), d = $('#delProj', el);
+        if (a) a.onclick = async () => {
+          if (!off && !(await confirmDlg({ title: t('st_archive_q'), message: t('st_archive_p', { name: esc(proj.name) }), ok: t('st_archive') }))) return;
+          const r = await busy(a, () => api('PUT', `/api/projects/${p.id}`, { status: off ? 'active' : 'archived' }));
+          if (r) { toast(t(off ? 'st_restored_ok' : 'st_archived_ok'), 'ok'); PM.refresh(); }
+        };
+        if (d) d.onclick = async () => { if (await confirmDlg({ title: t('delete_project'), message: t('confirm_delete_project', { name: esc(proj.name) }), ok: t('delete_project'), danger: true })) { const r = await busy(null, () => api('DELETE', `/api/projects/${p.id}`)); if (r) location.hash = '#/projects'; } };
+      },
+    };
+
+    function frame() {
+      const items = SECTIONS.map(([k, l]) => ({ key: k, href: `#/p/${p.id}/settings/${k}`, label: t(l) })), groups = [{ title: t('st_p_title'), sub: t('st_p_sub'), items }];
+      const sig = [p.id, S.lang, S.theme].join(), all = SECTIONS.map((x) => x[0]).join();
+      let fr = $('#psFrame', root);
+      if (!fr || fr.dataset.sig !== sig || fr.dataset.all !== all) {
+        root.innerHTML = `<div class="page set-wrap"><div class="set-frame" id="psFrame">${PM.settings.nav(groups, sec)}<div class="set-body"></div></div></div>`;
+        fr = $('#psFrame', root); fr.dataset.sig = sig; fr.dataset.all = all; PM.settings.bindNav(fr);
+      } else PM.settings.mark(fr, sec);
+      el = document.createElement('div'); el.className = 'set-body';
+      $('.set-body', fr).replaceWith(el);
     }
+
     // In an organization that set Jira up, the link is checked while it is typed. The server checks it again on save and on sync.
-    async function bindJira() {
-      const inp = $('#s_jiraurl', root), box = $('#pjBox', root), sv = $('#saveLinks', root); if (!inp || !box) return;
+    async function bindJira(box0) {
+      const inp = $('#s_jiraurl', box0), box = $('#pjBox', box0), sv = $('#saveLinks', box0) || {}; if (!inp || !box) return;
       let J; try { J = (await api('GET', `/api/projects/${p.id}/jira`)).jira; } catch (e) { return; }
       if (!J.managed || !inp.isConnected) return;
-      $('#plConnNote', root).hidden = true; box.hidden = false;
+      $('#plConnNote', box0).hidden = true; box.hidden = false;
 
       const saved = () => proj.jira_url || '';
       const warn = (text, ask) => `<div class="banner warn small">${icon('alert')}<div class="grow">${esc(text)}</div>${ask ? `<button class="btn sm" type="button" id="pjAsk">${t('pj_ask')}</button>` : ''}</div>`;
@@ -771,30 +840,15 @@
       inp.oninput = () => { run++; const x = inp.value.trim(); sv.disabled = !!x && x !== saved(); clearTimeout(timer); timer = setTimeout(check, 450); };
       still();
     }
-    function bindDelete() {
-      const delBtn = $('#delProj', root);
-      if (delBtn) delBtn.onclick = async () => { if (await confirmDlg({ title: t('delete_project'), message: t('confirm_delete_project', { name: esc(proj.name) }), ok: t('delete_project'), danger: true })) { const r = await busy(null, () => api('DELETE', `/api/projects/${p.id}`)); if (r) location.hash = '#/projects'; } };
-    }
-    function bind() {
-      bindJira();
-      bindDelete();
-      if (ro) return; // nothing to save
-      const v = (id) => $('#' + id, root).value;
-      $('#saveGen', root).onclick = (e) => save({ name: v('s_name'), code: v('s_code'), client: v('s_client'), currency: v('s_cur').toUpperCase(), value: v('s_val'), status: v('s_status'), start_date: v('s_start'), end_date: v('s_end') }, e.currentTarget);
-      $('#logoF', root).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', `/api/projects/${p.id}/logo`, fd)); e.target.value = ''; if (r) { proj = { ...proj, ...r.project }; S.project = proj; toast(t('saved'), 'ok'); drawLogo(); } };
-      $('#saveLinks', root).onclick = async (e) => { if (await save({ sharepoint_url: v('s_sp'), jira_url: v('s_jiraurl').trim() }, e.currentTarget)) bindJira(); };
-      $('#saveCal', root).onclick = (e) => save({ work_days: $$('[data-day]:checked', root).map((c) => Number(c.dataset.day)), work_start: v('s_ws'), work_end: v('s_we'), holidays: proj.holidays }, e.currentTarget);
-      $('#holAdd', root).onclick = async () => { const d = v('holNew'); if (!d) return; if (await save({ holidays: [...proj.holidays, d] })) { $('#hols', root).innerHTML = holsHtml(); $('#holNew', root).value = ''; } };
-      $('#hols', root).onclick = async (e) => { const a = e.target.closest('[data-rmh]'); if (!a) return; e.preventDefault(); if (await save({ holidays: proj.holidays.filter((h) => h !== a.dataset.rmh) })) $('#hols', root).innerHTML = holsHtml(); };
-      $('#saveInt', root).onclick = (e) => save({ auto_apply: $('#s_auto', root).checked, auto_threshold: Number(v('s_thr')) / 100 }, e.currentTarget);
-    }
     function drawLogo() {
-      $('#logoBox', root).innerHTML = logoHtml();
+      $('#logoBox', el).innerHTML = logoHtml();
       const title = $('.proj-head .proj-title'); if (!title || !proj.client_logo) return;
       let img = $('img.logo', title);
       if (!img) { img = document.createElement('img'); img.className = 'logo'; img.alt = ''; title.prepend(img); }
       img.src = proj.client_logo;
     }
-    draw();
+    if (stale(token)) return;
+    frame();
+    await sections[sec]();
   };
 })();

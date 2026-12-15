@@ -36,14 +36,14 @@ Set these in Replit Secrets:
 What is sent:
 
 * Always sent: confirm email address, password reset, password changed, shared reports, project and organization invitations, project handover, trial ending.
-* Optional and chosen by each person in Account settings: late tasks and payments, daily or weekly digest (off by default), projects assigned to you, AI units running low. A person can also pause all optional emails, mute single projects and pick the email language.
+* Optional and chosen by each person in Settings, Notifications: late tasks and payments, daily or weekly digest (off by default), projects assigned to you, AI units running low. A person can also pause all optional emails, mute single projects and pick the email language.
 * Shared reports: the file is built in the browser, stored on the server and opened through a private link `/r/<token>` with an expiry, an optional passcode, a revoke button and view counts. Readers can report an email, which closes the link and blocks the reader address. Three reports in a week pause that sender.
 
 The super admin console has an Email page for the sender name, brand color, footer, limits, every template with preview and test send, the delivery log, the blocked list and abuse reports. The new tables are created by migration 19, so Publish once after pulling.
 
 ## Connecting Jira and Outlook
 
-People connect from Account settings, onboarding or project settings. The Connect button opens a step by step wizard: start, sign in and allow in a small window, then a live check and a Done screen. Tokens are encrypted and never sent to the browser.
+People connect from Settings, Connections or during onboarding. The Connect button opens a step by step wizard: start, sign in and allow in a small window, then a live check and a Done screen. Tokens are encrypted and never sent to the browser.
 
 The app owner does a one time setup so that the Connect button can sign people in:
 
@@ -65,7 +65,7 @@ Sign up and sign in use the server. Passwords are hashed with scrypt, sessions a
 2. Editor changes content such as tasks, documents and reports.
 3. Viewer can read everything and change nothing.
 
-A person only ever sees projects they belong to. The manager adds people by email from the project Settings screen (the person must already have an account). The last manager of a project cannot be removed.
+A person only ever sees projects they belong to. The manager adds people by email from the Settings tab of the project, Access (the person must already have an account). The last manager of a project cannot be removed.
 
 ## Super admin console
 
@@ -119,10 +119,10 @@ Every change is saved to Postgres before the server answers, so a refresh, a new
 
 ## Import and export
 
-1. Project backup: Settings, Export this project downloads a `.pmai.json` file (optionally with the original documents).
+1. Project backup: the Settings tab of the project, Export, downloads a `.pmai.json` file (optionally with the original documents).
 2. Workspace backup: Account, Backup and restore exports every project you can edit.
 3. Import: Projects, Import project (or Account) reads either kind of backup. Imported projects get new ids and are added next to existing ones, never replacing them. The importer validates the file, drops broken links and reports what it fixed.
-4. Schedule: Settings, Export this project, or the Gantt screen, gives CSV and Excel. Reports from the Reports tab download as Word, Excel, PowerPoint and Markdown. Microsoft Project XML import and export is on the Gantt screen.
+4. Schedule: the Settings tab of the project, Export, or the Gantt screen, gives CSV and Excel. Reports from the Reports tab download as Word, Excel, PowerPoint and Markdown. Microsoft Project XML import and export is on the Gantt screen.
 
 ## Reading documents with AI
 

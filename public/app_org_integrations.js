@@ -4,13 +4,12 @@
   'use strict';
   const PM = window.PM;
   const { esc, t, icon } = PM;
-  const $c = () => document.getElementById('content');
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const api = (...a) => PM.api(...a);
 
   Object.assign(PM.I18N.en, {
-    oi_title: 'Integrations', oi_sub: 'Connect the tools {org} uses. These settings apply only to this organization.', oi_sub_read: 'The tools {org} uses. An admin manages them.',
+    oi_sub: 'Connect the tools {org} uses. These settings apply only to this organization.', oi_sub_read: 'The tools {org} uses. An admin manages them.',
     oi_connected: 'Connected', oi_off: 'Not connected', oi_error: 'Needs attention', oi_connect: 'Connect Jira', oi_again: 'Connect again',
     oi_off_admin: 'Sign in once for the whole organization. After that, project managers only add the Jira link of their project.',
     oi_off_read: 'An organization admin can connect Jira here.', oi_not_ready: 'Jira is not switched on for this platform yet. Ask the platform owner to finish the one time setup.',
@@ -26,7 +25,7 @@
     oi_history: 'History', oi_h_connected: 'Connected Jira', oi_h_disconnected: 'Disconnected Jira', oi_h_site_changed: 'Changed the Jira site', oi_h_project_on: 'Allowed {key}', oi_h_project_off: 'Turned off {key}', oi_h_request_declined: 'Declined the request for {key}', oi_h_project_requested: 'Asked for {key}',
   });
   Object.assign(PM.I18N.ar, {
-    oi_title: 'التكاملات', oi_sub: 'اربط الأدوات التي تستخدمها {org}. تنطبق هذه الإعدادات على هذه المؤسسة فقط.', oi_sub_read: 'الأدوات التي تستخدمها {org}. يديرها مدير المؤسسة.',
+    oi_sub: 'اربط الأدوات التي تستخدمها {org}. تنطبق هذه الإعدادات على هذه المؤسسة فقط.', oi_sub_read: 'الأدوات التي تستخدمها {org}. يديرها مدير المؤسسة.',
     oi_connected: 'متصل', oi_off: 'غير متصل', oi_error: 'يحتاج إلى انتباه', oi_connect: 'ربط Jira', oi_again: 'الربط مجددا',
     oi_off_admin: 'سجّل الدخول مرة واحدة للمؤسسة كلها. بعد ذلك يضيف مديرو المشاريع رابط Jira لمشروعهم فقط.',
     oi_off_read: 'يمكن لمدير المؤسسة ربط Jira من هنا.', oi_not_ready: 'لم يتم تفعيل Jira على هذه المنصة بعد. اطلب من مالك المنصة إكمال الإعداد لمرة واحدة.',
@@ -47,9 +46,8 @@
   const bare = (u) => String(u || '').replace(/^https:\/\//, '');
 
   async function integrations(wid) {
-    PM.shell('org_integrations', '');
-    const alive = () => location.hash.startsWith(`#/organization/${wid}/integrations`);
-    $c().innerHTML = `<div class="page org-page"><div class="card">${PM.skeleton ? PM.skeleton.list(4) : ''}</div></div>`;
+    const el = PM.settings.frame('org-integrations', wid), alive = () => el.isConnected;
+    el.innerHTML = `<div class="card">${PM.skeleton.list(4)}</div>`;
     let o, j, list = null, listErr = '', more = false, find = '', shown = PAGE;
     const base = `/api/orgs/${wid}/jira`;
     const reload = async () => { j = (await api('GET', base)).jira; };
@@ -57,7 +55,7 @@
       if (!j.can_manage || !j.connected) { list = null; return; }
       try { const r = await api('GET', `${base}/projects`); list = r.projects; more = r.more; listErr = ''; } catch (e) { list = []; listErr = e.message; }
     };
-    try { o = await api('GET', `/api/orgs/${wid}`); await reload(); } catch (e) { if (alive()) $c().innerHTML = `<div class="page org-page"><div class="card empty">${esc(e.message)}</div></div>`; return; }
+    try { o = await api('GET', `/api/orgs/${wid}`); await reload(); } catch (e) { el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
 
     const nameOf = (key) => { const p = (list || []).find((x) => x.key === key); return p ? `${p.name} (${key})` : key; };
     const connection = () => {
@@ -94,7 +92,7 @@
 
     const paint = () => {
       if (!alive()) return;
-      $c().innerHTML = `<div class="page org-page"><div class="page-head"><div class="grow"><div class="small muted">${esc(t('nav_org'))} / ${esc(t('oi_title'))}</div><h1>${esc(t('oi_title'))}</h1><p class="muted">${esc(t(j.can_manage ? 'oi_sub' : 'oi_sub_read', { org: o.name }))}</p></div></div>${connection()}${requests()}${projects()}${history()}</div>`;
+      el.innerHTML = `<div class="org-page">${PM.settings.head(t('st_integrations'), t(j.can_manage ? 'oi_sub' : 'oi_sub_read', { org: o.name }))}${connection()}${requests()}${projects()}${history()}</div>`;
       bind();
     };
     const full = async () => { await reload(); await loadList(); paint(); };
@@ -105,7 +103,7 @@
       PM.toast(t(allowed ? 'oi_is_on' : 'oi_is_off', { name }), 'ok', undo ? { label: t('undo'), fn: () => setKey(key, !allowed, false).catch((e) => PM.toast(e.message, 'err')) } : undefined);
     };
     function bindRows() {
-      $$('[data-key]', $c()).forEach((i) => {
+      $$('[data-key]', el).forEach((i) => {
         i.onchange = async () => {
           const p = list.find((x) => x.key === i.dataset.key), allowed = i.checked;
           i.disabled = true;
@@ -132,8 +130,8 @@
         try { await api('POST', `${base}/site`, { site_id: e.target.value }); } catch (x) { PM.toast(x.message, 'err'); }
         await full().catch((x) => PM.toast(x.message, 'err'));
       };
-      $$('[data-allow]', $c()).forEach((b) => { b.onclick = () => PM.busy(b, () => setKey(b.dataset.allow, true, false)); });
-      $$('[data-decline]', $c()).forEach((b) => { b.onclick = () => PM.busy(b, async () => { await api('DELETE', `${base}/requests/${b.dataset.decline}`); await full(); PM.toast(t('oi_declined'), 'ok'); }); });
+      $$('[data-allow]', el).forEach((b) => { b.onclick = () => PM.busy(b, () => setKey(b.dataset.allow, true, false)); });
+      $$('[data-decline]', el).forEach((b) => { b.onclick = () => PM.busy(b, async () => { await api('DELETE', `${base}/requests/${b.dataset.decline}`); await full(); PM.toast(t('oi_declined'), 'ok'); }); });
     }
 
     // Sign in happens in a Jira window. This page waits, then shows the projects so the Admin can turn off the private ones.

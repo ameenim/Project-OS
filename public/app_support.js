@@ -126,8 +126,9 @@
   async function list() {
     const r = await PM.api('GET', '/api/tickets');
     const rows = r.tickets.map((x) => `<a class="card sp-row" href="#/support/${x.id}"><div class="grow"><div class="sp-top"><b>${esc(x.title)}</b>${x.unread ? '<span class="sp-dot" aria-hidden="true"></span>' : ''}</div><div class="small muted">${esc(x.ref)} · ${t('sp_kind_' + x.kind)} · ${dt(x.updated_at)}</div></div>${chip(x.status)}</a>`).join('');
-    $c().innerHTML = `<div class="page sp-page"><div class="page-head"><div><h1>${t('sp_title')}</h1><p class="muted">${t('sp_sub')}</p></div><button class="btn primary" id="spNew">${icon('plus')}${t('sp_new')}</button></div>${rows || `<div class="card empty">${t('sp_empty')}</div>`}</div>`;
+    $c().innerHTML = `<div class="page sp-page"><div class="page-head"><div><h1>${t('sp_title')}</h1><p class="muted">${t('sp_sub')}</p></div><button class="btn primary" id="spNew">${icon('plus')}${t('sp_new')}</button></div>${rows || `<div class="card empty">${t('sp_empty')}</div>`}${PM.onboard ? PM.onboard.guideCard() : ''}</div>`;
     $('#spNew').onclick = () => open();
+    if (PM.onboard) PM.onboard.bindGuide($c());
   }
   async function detail(id) {
     const r = await PM.api('GET', `/api/tickets/${id}`); const x = r.ticket;
