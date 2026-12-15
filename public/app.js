@@ -398,6 +398,7 @@
     const OR = (S.status && S.status.org_roles) || [];
     const out = [];
     if (OR.some((r) => r !== 'auditor' && r !== 'project_manager')) out.push(['org_structure', 'structure', 'cols', 'nav_org_structure'], ['org_people', 'people', 'user', 'nav_org_people']);
+    if (OR.some((r) => ['admin', 'pmo_director', 'program_manager'].includes(r))) out.push(['org_integrations', 'integrations', 'link', 'nav_org_integrations']);
     if (OR.some((r) => ['admin', 'pmo_director', 'auditor'].includes(r))) out.push(['org_plan', 'plan', 'gear', 'nav_org_plan']);
     return out;
   };
@@ -746,7 +747,7 @@
   async function dispatch(parts, qs, soft) {
     if (!parts.length) { const OR = (S.status && S.status.org_roles) || []; if (OR.length && OR.every((r) => r === 'auditor')) { location.hash = '#/organization'; return; } return PM.views.dashboard(); }
     if (parts[0] === 'billing') { S.project = null; return PM.views.billing(); }
-    if (parts[0] === 'organization') { S.project = null; return PM.views.organization(parts[1] ? Number(parts[1]) : null, ['structure', 'people', 'plan'].includes(parts[2]) ? parts[3] || null : parts[3] ? Number(parts[3]) : null, parts[2] || null); }
+    if (parts[0] === 'organization') { S.project = null; return PM.views.organization(parts[1] ? Number(parts[1]) : null, ['structure', 'people', 'plan', 'integrations'].includes(parts[2]) ? parts[3] || null : parts[3] ? Number(parts[3]) : null, parts[2] || null); }
     if (parts[0] === 'support') { S.project = null; return PM.views.support(parts[1] ? Number(parts[1]) : null); }
     if (parts[0] === 'brand') { S.project = null; return PM.views.brand(); }
     if (parts[0] === 'projects') { S.project = null; return PM.views.projects(); }

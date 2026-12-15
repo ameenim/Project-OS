@@ -1097,9 +1097,12 @@ module.exports = function createApi(store, auth, connectors, ops) {
   const on = (method, re, fn) => routes.push([method, new RegExp('^' + re + '$'), fn]);
 
   const KINDS = ['jira', 'outlook'];
-  const connView = () => {
+  // A person in an organization that connected Jira needs no connection of their own, so the organization one is shown instead.
+  const connView = async () => {
+    const org = !CONN.jira && ops.orgJira ? await ops.orgJira.forUser(UID()) : null;
     const out = {}, meta = (ctx().user.prefs || {}).conn_meta || {};
     for (const k of KINDS) out[k] = { connected: !!CONN[k], label: CONN[k], managed: false, configured: connectors.configured(k), setup: connectors.configured(k) ? null : connectors.setupInfo(k, ctx().origin), sites: (meta[k] && meta[k].sites) || [], site_id: (meta[k] && meta[k].site_id) || null, token_ok: k === 'jira' };
+    if (org) out.jira = { ...out.jira, connected: true, managed: true, label: String(org.site_url).replace(/^https:\/\//, ''), sites: [], site_id: null };
     return out;
   };
   // The organization roles of the person decide which menu entries make sense. A Project Manager inside an organization has no
@@ -1113,7 +1116,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
     const home = mem.find((o) => o.roles.some((r) => r.role !== 'project_manager')) || null;
     return { org: roles.length === 0 || roles.some((r) => r !== 'project_manager'), org_roles: roles, org_id: home ? home.organization_id : null, org_name: home ? home.name : null };
   }
-  on('GET', '/api/me', async () => ({ user: DB.user, status: { ...(await orgMenu(UID())), jira: !!CONN.jira, graph: !!CONN.outlook, claude: !!process.env.ANTHROPIC_API_KEY, model: MODEL } }));
+  on('GET', '/api/me', async () => ({ user: DB.user, status: { ...(await orgMenu(UID())), jira: !!CONN.jira || !!(ops.orgJira && await ops.orgJira.forUser(UID())), graph: !!CONN.outlook, claude: !!process.env.ANTHROPIC_API_KEY, model: MODEL } }));
   // ---------- plan, tokens and invoices (the person's own view of their subscription) ----------
   const DAYMS2 = 86400000;
   async function billingView() {
@@ -1148,17 +1151,17 @@ module.exports = function createApi(store, auth, connectors, ops) {
     await ops.q("INSERT INTO payments(id, user_id, email, amount_cents, currency, kind, status, method, note) VALUES ($1,$2,$3,$4,$5,'payment','demo','in app demo','Subscribed in the app')", [nid(), uid, ctx().user.email, Number(cur.price_cents), cfg.currency]);
     return { billing: await billingView() };
   });
-  on('GET', '/api/connections', async () => { await connectors.loadConfig(); return { connections: connView() }; });
+  on('GET', '/api/connections', async () => { await connectors.loadConfig(); return { connections: await connView() }; });
   // The agent registry and marketplace (see server/agents.js). Built in agents are listed and view only, any change is refused.
   const AGENTS = agentsLib({ on, ctx, err, store, P_, stats, rawProject, S, TODAY, meter: () => meter, claude: () => require('./claude'), applyAction, addInbox, describeAction });
-  on('GET', '/api/agents', async () => ({ agents: agentsLib.listFor({ claude: !!process.env.ANTHROPIC_API_KEY, jira: !!CONN.jira, outlook: !!CONN.outlook }), ...(await AGENTS.overview()) }));
+  on('GET', '/api/agents', async () => ({ agents: agentsLib.listFor({ claude: !!process.env.ANTHROPIC_API_KEY, jira: !!CONN.jira || !!(ops.orgJira && await ops.orgJira.forUser(UID())), outlook: !!CONN.outlook }), ...(await AGENTS.overview()) }));
   on('POST', '/api/agents/(builtin:[^/]*)(?:/[a-z-]+)?', async (m) => agentsLib.assertChangeable(decodeURIComponent(m[1])));
   for (const mth of ['PUT', 'PATCH', 'DELETE']) on(mth, '/api/agents/(builtin:[^/]*)(?:/[a-z-]+)?', async (m) => agentsLib.assertChangeable(decodeURIComponent(m[1])));
   // Shared OAuth credentials affect every account, so only a super admin may change them.
   on('POST', '/api/connections/(jira|outlook)/setup', async (mm, q, b) => {
     if (!ctx().user.is_super) throw err(403, 'Only super admins can configure shared integrations.');
     await connectors.saveConfig(mm[1], b.client_id, b.client_secret);
-    return { connections: connView() };
+    return { connections: await connView() };
   });
   // starts the sign in at the service. The browser opens the returned address in a new window.
   on('POST', '/api/connections/(jira|outlook)/start', async (mm) => ({ url: await connectors.begin(ctx().user.id, mm[1], ctx().origin) }));
@@ -1168,12 +1171,12 @@ module.exports = function createApi(store, auth, connectors, ops) {
     c.DB.connections = { ...(c.DB.connections || {}), [kind]: result.label };
     await saveUser();
   };
-  on('POST', '/api/connections/jira/token', async (mm, q, b) => { await keep('jira', await connectors.identifyToken(b.base_url, b.email, b.token)); return { connections: connView() }; });
+  on('POST', '/api/connections/jira/token', async (mm, q, b) => { await keep('jira', await connectors.identifyToken(b.base_url, b.email, b.token)); return { connections: await connView() }; });
   on('POST', '/api/connections/(jira|outlook)/test', async (mm) => {
     const kind = mm[1], sealed = ((ctx().user.prefs || {}).conn_secrets || {})[kind];
     if (!sealed) throw err(404, 'This service is not connected yet');
     const r = await connectors.retest(sealed, kind); await keep(kind, r);
-    return { ok: true, label: r.label, connections: connView() };
+    return { ok: true, label: r.label, connections: await connView() };
   });
   on('POST', '/api/connections/jira/site', async (mm, q, b) => {
     const sealed = ((ctx().user.prefs || {}).conn_secrets || {}).jira;
@@ -1181,11 +1184,11 @@ module.exports = function createApi(store, auth, connectors, ops) {
     const secret = await connectors.open(sealed);
     if (secret.basic) throw err(400, 'This connection uses one Jira address');
     const r = await connectors.identify('jira', secret, String(b.site_id || '')); await keep('jira', r);
-    return { connections: connView() };
+    return { connections: await connView() };
   });
   on('DELETE', '/api/connections/(jira|outlook)', async (mm) => {
     const c = ctx(); c.user.prefs = connectors.remove(c.user.prefs, mm[1]); c.DB.connections = { ...(c.DB.connections || {}) }; delete c.DB.connections[mm[1]];
-    await saveUser(); return { connections: connView() };
+    await saveUser(); return { connections: await connView() };
   });
   on('PUT', '/api/me', async (m, q, b) => {
     if (b.language) { if (!['en', 'ar'].includes(b.language)) throw err(400, 'Choose English or Arabic'); DB.user.language = b.language; }
@@ -1321,6 +1324,11 @@ module.exports = function createApi(store, auth, connectors, ops) {
     const P = P_(m[1]);
     // Closing and reopening go through the closure routes, which check that the project is ready.
     if ('status' in b && (b.status === 'closed' || P.p.status === 'closed') && b.status !== P.p.status) throw err(400, 'Close or reopen a project from the Closure tab');
+    // a new Jira link of an organization project must be on the organization's Jira site and not turned off by an Admin
+    if (b.jira_url && String(b.jira_url).trim() !== String(P.p.jira_url || '')) {
+      const oc = ops.orgJira ? await ops.orgJira.forProject(P.id) : null;
+      if (oc) { b.jira_url = String(b.jira_url).trim(); await ops.orgJira.allowLink(oc, b.jira_url); }
+    }
     for (const k of ['name', 'code', 'client', 'currency', 'start_date', 'end_date', 'work_start', 'work_end', 'jira_key', 'teams_channel', 'status', 'sharepoint_url', 'jira_url']) if (k in b) P.p[k] = b[k] === '' ? null : b[k];
     for (const k of ['sharepoint_url', 'jira_url']) if (b[k] && !/^https?:\/\/\S+$/i.test(String(b[k]).trim())) throw err(400, 'Enter a full link that starts with http or https');
     if ('name' in b && !String(b.name).trim()) throw err(400, 'The project needs a name');
@@ -1333,6 +1341,15 @@ module.exports = function createApi(store, auth, connectors, ops) {
     audit(P, ACTOR(), 'settings_changed', { summary: 'Project settings updated' });
     return { project: projectView(P) };
   });
+  // The Jira link of a project inside an organization. The organization is read from the project record.
+  on('GET', '/api/projects/(\\d+)/jira', async (m) => { const P = P_(m[1]); return { jira: await ops.orgJira.projectView(P.id, P.p.jira_url) }; });
+  on('POST', '/api/projects/(\\d+)/jira/check', async (m, q, b) => {
+    const P = P_(m[1]), oc = await ops.orgJira.forProject(P.id);
+    if (!oc) throw err(404, 'This project does not use an organization Jira connection');
+    ctx().touched.delete(P); // nothing in the project changed
+    return { check: await ops.orgJira.check(oc, b.url) };
+  });
+  on('POST', '/api/projects/(\\d+)/jira/request', async (m, q, b) => { const P = P_(m[1]); ctx().touched.delete(P); return ops.orgJira.request(UID(), P.id, b.url, ctx().ip); });
   on('POST', '/api/projects/(\\d+)/logo', async (m, q, b) => { const P = P_(m[1]); const f = typeof b.get === 'function' ? b.get('file') : null; if (!f) throw err(400, 'No image received'); P.p.client_logo = await fileToDataUrl(f); return { project: clone(P.p) }; });
   on('DELETE', '/api/projects/(\\d+)', async (m) => {
     const id = Number(m[1]);
@@ -2008,7 +2025,9 @@ Rules:
   on('POST', '/api/projects/(\\d+)/sync', async (m) => {
     const P = P_(m[1]), c = ctx(), report = {}, errors = {}, trigger = c.scheduled ? 'scheduled' : 'manual', t0 = Date.now();
     const prefs = c.user.prefs || {}, secrets = prefs.conn_secrets || {};
-    const kinds = ['outlook', 'jira'].filter((k) => secrets[k]);
+    // Jira comes from the organization once it set Jira up, and from the person's own connection otherwise
+    const oc = ops.orgJira ? await ops.orgJira.forProject(P.id) : null;
+    const kinds = ['outlook', 'jira'].filter((k) => (k === 'jira' && oc ? oc.secret : secrets[k]));
     if (!kinds.length) {
       const errors = { connect: 'Connect Outlook or Jira first. Then Sync now brings in new mail and Jira updates.' };
       if (trigger === 'scheduled') { logSync(P, { trigger, actor: ACTOR(), ok: false, found: 0, report: {}, errors, ms: Date.now() - t0 }); touch(P); }
@@ -2019,11 +2038,12 @@ Rules:
     let changedPrefs = prefs;
     for (const kind of kinds) {
       try {
-        const f = await connectors.fresh(changedPrefs, kind);
-        if (f.changed) changedPrefs = await connectors.apply(changedPrefs, kind, { label: (prefs.connections || {})[kind], secret: f.secret, meta: (prefs.conn_meta || {})[kind] });
+        const shared = kind === 'jira' && oc, f = shared ? null : await connectors.fresh(changedPrefs, kind);
+        if (f && f.changed) changedPrefs = await connectors.apply(changedPrefs, kind, { label: (prefs.connections || {})[kind], secret: f.secret, meta: (prefs.conn_meta || {})[kind] });
         const since = P.sync[kind] || new Date(Date.now() - 14 * 864e5).toISOString();
         let list;
         if (kind === 'outlook') list = (await connectors.outlookMail(f.secret, since)).filter((x) => mentions(P, `${x.subject}\n${x.body.slice(0, 1500)}`));
+        else if (shared) list = await ops.orgJira.issues(oc, P.p.jira_url);
         else {
           const key = projectKey(P);
           if (!key) { errors.jira = 'Add the Jira project link in the project settings so we know which Jira project to read.'; continue; }
@@ -2395,6 +2415,16 @@ Rules:
   on('PUT', '/api/orgs/(\\d+)/plan', async (m, q, b) => O().setPlan(ctx().user, m[1], b && b.plan));
   on('GET', '/api/orgs/(\\d+)/ai-policy', async (m) => { await O().requireRole(UID(), m[1], 'admin', 'auditor'); return O().aiPolicy(m[1]); });
   on('PUT', '/api/orgs/(\\d+)/ai-policy', async (m, q, b) => O().setAiPolicy(UID(), m[1], b));
+  // The organization's own Jira. Only an Admin may change it. Each change writes its own audit row (see orgjira.js).
+  const OJ = () => ops.orgJira;
+  on('GET', '/api/orgs/(\\d+)/jira', async (m) => ({ jira: await OJ().view(UID(), m[1]) }));
+  on('POST', '/api/orgs/(\\d+)/jira/start', async (m) => OJ().start(UID(), m[1], ctx().origin));
+  on('POST', '/api/orgs/(\\d+)/jira/test', async (m) => ({ jira: await OJ().test(UID(), m[1]) }));
+  on('POST', '/api/orgs/(\\d+)/jira/site', async (m, q, b) => ({ jira: await OJ().chooseSite(UID(), m[1], b && b.site_id, ctx().ip) }));
+  on('DELETE', '/api/orgs/(\\d+)/jira', async (m) => ({ jira: await OJ().disconnect(UID(), m[1], ctx().ip) }));
+  on('GET', '/api/orgs/(\\d+)/jira/projects', async (m) => OJ().projects(UID(), m[1]));
+  on('PUT', '/api/orgs/(\\d+)/jira/projects', async (m, q, b) => OJ().setAllowed(UID(), m[1], b && b.key, b && b.allowed, ctx().ip));
+  on('DELETE', '/api/orgs/(\\d+)/jira/requests/(\\d+)', async (m) => ({ jira: await OJ().decline(UID(), m[1], m[2], ctx().ip) }));
   on('GET', '/api/orgs/(\\d+)/audit', async (m, q) => ({ events: await O().auditList(UID(), m[1], { before: q.before, limit: q.limit, action: q.action }) }));
   on('GET', '/api/orgs/(\\d+)/audit/export', async (m) => ({ csv: await O().auditCsv(UID(), m[1]), filename: 'organization-audit.csv' }));
   on('GET', '/api/orgs/(\\d+)/scim-token', async (m) => ops.scim.tokenInfo(UID(), m[1]));

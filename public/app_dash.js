@@ -14,7 +14,7 @@
 
   // Organization menu and the organization overview widget. These live here because the menu and the Dashboard load first.
   Object.assign(PM.I18N.en, {
-    nav_org_structure: 'Structure', nav_org_people: 'People', nav_org_plan: 'Plan and governance',
+    nav_org_structure: 'Structure', nav_org_people: 'People', nav_org_plan: 'Plan and governance', nav_org_integrations: 'Integrations',
     ow_title: 'Organization overview', ow_setup: 'Set up your organization', ow_setup_n: '{n} of 4 done',
     ow_s_team: 'Invite your team', ow_s_team_d: 'Invite a PMO Director, Program Managers and Project Managers.', ow_s_team_c: 'Invite people',
     ow_s_program: 'Create a program', ow_s_program_d: 'A program groups related projects under one lead.', ow_s_program_c: 'Add a program',
@@ -30,7 +30,7 @@
     ow_counts_only: 'Your role manages the structure and does not read project numbers.', ow_no_programs: 'No programs yet.', ow_n_projects: '{n} projects', ow_n_projects_1: '1 project', ow_no_lead: 'No Program Manager yet',
   });
   Object.assign(PM.I18N.ar, {
-    nav_org_structure: 'الهيكل', nav_org_people: 'الأشخاص', nav_org_plan: 'الخطة والحوكمة',
+    nav_org_structure: 'الهيكل', nav_org_people: 'الأشخاص', nav_org_plan: 'الخطة والحوكمة', nav_org_integrations: 'التكاملات',
     ow_title: 'نظرة عامة على المؤسسة', ow_setup: 'جهّز مؤسستك', ow_setup_n: 'تم {n} من 4',
     ow_s_team: 'ادعُ فريقك', ow_s_team_d: 'ادعُ مدير مكتب المشاريع ومديري البرامج ومديري المشاريع.', ow_s_team_c: 'دعوة أشخاص',
     ow_s_program: 'أنشئ برنامجا', ow_s_program_d: 'يجمع البرنامج المشاريع المتقاربة تحت قيادة واحدة.', ow_s_program_c: 'إضافة برنامج',

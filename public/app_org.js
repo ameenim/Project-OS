@@ -57,9 +57,9 @@
     if (kind === 'overview') { location.replace('#/'); return; }
     if (!kind) { location.replace(`#/organization/${wid}/${first}`); return; }
     // a Project Manager has no organization screens, an Auditor reads the audit trail only
-    if (['structure', 'people', 'plan'].includes(kind) && OR.length && OR.every((r) => r === 'project_manager')) { location.replace('#/'); return; }
+    if (['structure', 'people', 'plan', 'integrations'].includes(kind) && OR.length && OR.every((r) => r === 'project_manager')) { location.replace('#/'); return; }
     if (['structure', 'people'].includes(kind) && OR.length && OR.every((r) => r === 'auditor')) { location.replace(`#/organization/${wid}/plan`); return; }
-    if (['structure', 'people', 'plan'].includes(kind)) { try { await PM.orgUi[kind](wid, pid || undefined); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; } return; }
+    if (['structure', 'people', 'plan', 'integrations'].includes(kind)) { try { await PM.orgUi[kind](wid, pid || undefined); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; } return; }
     PM.shell('org_structure', '');
     try { pid && kind === 'portfolio' ? await portfolioPage(wid, pid) : pid ? await programPage(wid, pid) : await PM.orgUi.structure(wid); } catch (e) { $c().innerHTML = `<div class="page"><div class="card empty">${esc(e.message)}</div></div>`; }
   };

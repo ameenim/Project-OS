@@ -801,6 +801,39 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS email_abuse_time_idx ON email_abuse(created_at DESC);
   `,
+  // Organization integrations. One connection per organization and service. secret is encrypted, and empty after a disconnect.
+  // blocked lists the Jira projects an Admin turned off, so a new Jira project is allowed until somebody turns it off. The app
+  // works without these tables (a published app gets them when Publish applies the schema) and then leaves the feature off.
+  `
+  CREATE TABLE IF NOT EXISTS org_connections (
+    workspace_id BIGINT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    site_id TEXT,
+    site_url TEXT NOT NULL DEFAULT '',
+    sites JSONB NOT NULL DEFAULT '[]'::jsonb,
+    label TEXT NOT NULL DEFAULT '',
+    secret TEXT,
+    blocked JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status TEXT NOT NULL DEFAULT 'ok' CHECK (status IN ('ok','error','off')),
+    last_error TEXT,
+    connected_by BIGINT,
+    checked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (workspace_id, kind)
+  );
+  CREATE TABLE IF NOT EXISTS org_connection_requests (
+    id BIGINT PRIMARY KEY,
+    workspace_id BIGINT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    project_key TEXT NOT NULL,
+    project_id BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    requested_by BIGINT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (workspace_id, kind, project_key, project_id)
+  );
+  ALTER TABLE oauth_states ADD COLUMN IF NOT EXISTS workspace_id BIGINT;
+  `,
 ];
 
 async function openPg(url) {

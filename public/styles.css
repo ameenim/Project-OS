@@ -2497,3 +2497,11 @@ button.ex-note { width: 100%; border: 0; text-align: start; font: inherit; align
   .grid.g-main { grid-template-columns: minmax(0, 4fr) minmax(0, 1fr); }
 }
 @media (min-width: 1800px) { .dw-grid { gap: 20px; } .grid { gap: 20px; } }
+
+/* Project settings: the live check of the Jira link in an organization project */
+.pj-box { margin-top: 10px; }
+.pj-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; font-size: var(--fs-small); }
+.pj-steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.pj-steps li.ok { color: var(--success); }
+.pj-steps li.bad { color: var(--danger); }
+.pj-steps .i { width: 14px; height: 14px; flex: none; }
