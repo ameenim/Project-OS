@@ -46,3 +46,7 @@ timeoutMs = 180000
 
 [userenv.development]
 SUPER_ADMIN_ALLOW_REGISTER = "1"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
