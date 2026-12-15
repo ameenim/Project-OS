@@ -112,18 +112,27 @@ class Connectors {
     return `${p.authorize}?${q}`;
   }
 
+  // The same sign in, for a whole organization. The browser that starts it keeps the state in a short lived cookie, and only
+  // that browser may finish it, so a sign in address sent to somebody else cannot connect their Jira to this organization.
+  async beginOrg(userId, workspaceId, kind, origin) {
+    const url = await this.begin(userId, kind, origin), state = new URL(url).searchParams.get('state');
+    await this.db.query('UPDATE oauth_states SET workspace_id = $2 WHERE state_hash = $1', [sha(state), workspaceId]);
+    return { url, state };
+  }
+
   // called when the service sends the person back with a code
-  async finish(kind, code, state) {
+  async finish(kind, code, state, browserState) {
     const p = this.P[kind]; if (!p) throw err(404, 'Unknown service');
     await this.loadConfig();
     if (!code || !state) throw err(400, 'The sign in was not completed.');
-    const r = await this.db.query('DELETE FROM oauth_states WHERE state_hash = $1 AND expires_at > now() RETURNING user_id, kind, redirect_uri', [sha(String(state))]);
+    const r = await this.db.query('DELETE FROM oauth_states WHERE state_hash = $1 AND expires_at > now() RETURNING *', [sha(String(state))]);
     const row = r.rows[0];
     if (!row || row.kind !== kind) throw err(400, 'This sign in link has expired or was already used. Start the connection again.');
+    if (row.workspace_id && String(browserState || '') !== String(state)) throw err(400, 'Finish the sign in with the same browser that started it.');
     const tok = await this.tokenRequest(p, { grant_type: 'authorization_code', code, redirect_uri: row.redirect_uri });
     const secret = this.fromToken(tok);
     const who = await this.identify(kind, secret);
-    return { userId: Number(row.user_id), secret: who.secret, label: who.label, meta: who.meta };
+    return { userId: Number(row.user_id), workspaceId: row.workspace_id ? Number(row.workspace_id) : null, secret: who.secret, label: who.label, meta: who.meta };
   }
 
   async tokenRequest(p, params) {
@@ -205,6 +214,34 @@ class Connectors {
       secret = this.fromToken(await this.tokenRequest(p, { grant_type: 'refresh_token', refresh_token: secret.refresh }), secret); changed = true;
     }
     return { secret, changed };
+  }
+  async renew(kind, secret) {
+    const p = this.P[kind];
+    if (!secret.refresh) throw err(409, `${p.name} needs you to sign in again. Disconnect and connect again.`);
+    return this.fromToken(await this.tokenRequest(p, { grant_type: 'refresh_token', refresh_token: secret.refresh }), secret);
+  }
+  // the Jira projects the connected account can read, at most 500
+  async jiraProjects(secret) {
+    const items = []; let more = false;
+    for (let at = 0; at < 500; at += 50) {
+      const r = await this.call(`https://api.atlassian.com/ex/jira/${secret.cloud_id}/rest/api/3/project/search?${new URLSearchParams({ startAt: String(at), maxResults: '50', orderBy: 'key' })}`, secret);
+      if (r.status === 401 || r.status === 403) throw err(409, 'Jira did not allow reading the projects. Connect again.');
+      if (!r.ok) throw err(502, 'Jira did not answer. Try again in a moment.');
+      const d = await r.json().catch(() => ({})), v = Array.isArray(d.values) ? d.values : [];
+      items.push(...v.map((x) => ({ key: String(x.key), name: String(x.name || x.key) })));
+      more = !d.isLast && v.length > 0;
+      if (!more) break;
+    }
+    return { items, more };
+  }
+  // one Jira project, or null when it does not exist or the connected account cannot see it
+  async jiraProject(secret, key) {
+    const r = await this.call(`https://api.atlassian.com/ex/jira/${secret.cloud_id}/rest/api/3/project/${encodeURIComponent(key)}`, secret);
+    if (r.status === 404) return null;
+    if (r.status === 401 || r.status === 403) throw err(409, 'Jira did not allow reading the project. Connect again.');
+    if (!r.ok) throw err(502, 'Jira did not answer. Try again in a moment.');
+    const d = await r.json().catch(() => ({}));
+    return d.key ? { key: String(d.key).toUpperCase(), name: String(d.name || d.key) } : null;
   }
   async outlookMail(secret, sinceIso, limit = 50) {
     const q = new URLSearchParams({ $top: String(limit), $orderby: 'receivedDateTime desc', $select: 'id,subject,from,receivedDateTime,bodyPreview,body', $filter: `receivedDateTime ge ${sinceIso}` });

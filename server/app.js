@@ -22,6 +22,7 @@ const { clientIp } = require('./net');
 const sec = require('./security');
 const trace = require('./trace');
 const { Connectors } = require('./connectors');
+const { OrgJira } = require('./orgjira');
 const createApi = require('./api');
 const { MODEL } = require('./claude');
 const { createChat } = require('./chat/chat');
@@ -214,6 +215,7 @@ async function createApp(opts = {}) {
   const email = createEmail({ db, store, ops });
   const admin = createAdmin({ db, store, auth, ops, usage, tickets, secLog, envChecks, email });
   const connectors = new Connectors(db, opts.connectorOptions || {});
+  ops.orgJira = new OrgJira({ db, store, orgs, connectors });
   const api = createApi(store, auth, connectors, ops);
   rollups.statsFn = (P) => api.stats(P);
   const testbed = new Testbed({ db, store, auth, ops, orgs, workspaces, api });
@@ -419,8 +421,9 @@ async function createApp(opts = {}) {
     if (apiLimit(clientIp(req))) return back(false, 'Too many attempts. Wait a moment and try again.');
     if (url.searchParams.get('error')) return back(false, url.searchParams.get('error') === 'access_denied' ? 'Access was not allowed, so nothing was connected.' : 'The service did not complete the sign in.');
     try {
-      const r = await connectors.finish(kind, url.searchParams.get('code'), url.searchParams.get('state'));
-      await connectors.saveFor(r.userId, kind, r);
+      const r = await connectors.finish(kind, url.searchParams.get('code'), url.searchParams.get('state'), sec.parseCookies(req.headers.cookie).pm_oauth);
+      if (r.workspaceId) await ops.orgJira.saveFinished(r);
+      else await connectors.saveFor(r.userId, kind, r);
       return back(true);
     } catch (e) {
       if (!e.status || e.status >= 500) console.error('oauth callback', kind, e.message);
