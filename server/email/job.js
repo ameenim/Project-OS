@@ -46,11 +46,11 @@ function createJob({ svc, getNotifications }) {
           for (const c of conds.filter((x) => x.kind === 'plan')) {
             if (c.sig === 'trial_3' || c.sig === 'trial_over') {
               const d = `trial:${c.sig}:${u.id}`;
-              if (!(await sentBefore(u.id, d))) { const r = await svc.send('trial_ending', { to: u.email, userId: u.id, data: { name: first, days: c.n, over: c.sig === 'trial_over', url: `${site}/app.html#/account` }, dedupe: d }); if (r.status === 'sent' || r.status === 'queued') sent++; }
+              if (!(await sentBefore(u.id, d))) { const r = await svc.send('trial_ending', { to: u.email, userId: u.id, data: { name: first, days: c.n, over: c.sig === 'trial_over', url: `${site}/app.html#/settings/billing` }, dedupe: d }); if (r.status === 'sent' || r.status === 'queued') sent++; }
             }
             if (c.sig === 'tokens80' || c.sig === 'tokens100') {
               const d = `units:${c.sig}:${u.id}:${local.date.slice(0, 7)}`;
-              if (!(await sentBefore(u.id, d))) { const r = await svc.send('ai_units_low', { to: u.email, userId: u.id, data: { name: first, pct: c.sig === 'tokens100' ? 100 : (c.extra && c.extra.pct) || 80, url: `${site}/app.html#/account` }, dedupe: d }); if (r.status === 'sent' || r.status === 'queued') sent++; }
+              if (!(await sentBefore(u.id, d))) { const r = await svc.send('ai_units_low', { to: u.email, userId: u.id, data: { name: first, pct: c.sig === 'tokens100' ? 100 : (c.extra && c.extra.pct) || 80, url: `${site}/app.html#/settings/billing` }, dedupe: d }); if (r.status === 'sent' || r.status === 'queued') sent++; }
             }
           }
 

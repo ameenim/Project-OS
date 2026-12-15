@@ -79,14 +79,14 @@ function createRoutes({ svc, shares }) {
       if (p === '/api/public/email/stop' && method === 'POST') { json(io, res, 200, await shares.stop((await readJson(io, req)).t)); return true; }
       if (p === '/api/public/email/verify' && method === 'POST') {
         const r = await svc.confirm((await readJson(io, req)).t);
-        if (!r.ok) throw err(400, 'This confirmation link is not valid or has expired. Sign in and ask for a new one from Account settings.');
+        if (!r.ok) throw err(400, 'This confirmation link is not valid or has expired. Sign in and ask for a new one from Settings, Notifications.');
         json(io, res, 200, { ok: true }); return true;
       }
       // the preferences page behind the footer link
       if (p === '/api/public/email/prefs' && (method === 'GET' || method === 'POST')) {
         const body = method === 'POST' ? await readJson(io, req) : {};
         const o = await svc.unsign(method === 'GET' ? url.searchParams.get('t') : body.t);
-        if (!o || o.k !== 'prefs') throw err(400, 'This link is not valid or has expired. Open Account settings in the app to manage your emails.');
+        if (!o || o.k !== 'prefs') throw err(400, 'This link is not valid or has expired. Open Settings, then Notifications, in the app to manage your emails.');
         const u = (await svc.q('SELECT id, email FROM users WHERE id = $1', [Number(o.u)])).rows[0];
         if (!u) throw err(404, 'Account not found');
         if (method === 'POST') await svc.savePrefs(u.id, { ...(typeof body.master === 'boolean' ? { master: body.master } : {}), ...(body.categories ? { categories: body.categories } : {}) });
