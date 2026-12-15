@@ -623,7 +623,7 @@
     $('#content').innerHTML = `<div class="page" style="max-width:760px"><div class="page-head"><h1>${t('account_settings')}</h1></div>
       <div class="card"><div class="row gap-lg">${avatarHtml(u, 'lg')}<div class="grow"><div style="font-weight:var(--fw);font-size:var(--fs-heading)">${esc(u.name)}</div><div class="muted">${esc(u.email)}</div></div><label class="btn"><input type="file" id="avFile" accept="image/*" class="hidden">${icon('upload')}${t('upload_photo')}</label></div></div>
       <div class="card mt"><div class="card-head"><h3>${t('profile')}</h3></div><div class="form-grid"><label class="f">${t('name')}<input type="text" id="acName" value="${esc(u.name)}"></label><label class="f">${t('email')}<input type="text" value="${esc(u.email)}" disabled></label>
-        <label class="f">${t('ob_mobile')}<input type="tel" id="acPhone" dir="ltr" value="${esc(PM.onboard ? PM.onboard.phone() : '')}" placeholder="+971501234567" inputmode="tel" autocomplete="tel"></label><span></span>
+        <label class="f">${t('ob_mobile')}<input type="tel" id="acPhone" dir="ltr" value="${esc(u.phone || '')}" placeholder="+971501234567" inputmode="tel" autocomplete="tel"></label><span></span>
         <label class="f">${t('interface_language')}<select id="acLang"><option value="en" ${S.lang === 'en' ? 'selected' : ''}>English</option><option value="ar" ${S.lang === 'ar' ? 'selected' : ''}>العربية</option></select></label>
         <label class="f">${t('appearance')}<select id="acTheme"><option value="light" ${S.theme === 'light' ? 'selected' : ''}>${t('light')}</option><option value="dark" ${S.theme === 'dark' ? 'selected' : ''}>${t('dark')}</option></select></label></div>
         <div class="row mt"><button class="btn primary" id="acSave">${t('save')}</button></div></div>
@@ -637,7 +637,7 @@
     if (PM.onboard) PM.onboard.bindAccount($('#content'));
     if (PM.data) PM.data.bindAccount($('#content'));
     if (PM.email) PM.email.bindAccount($('#content'));
-    $('#acSave').onclick = () => busy($('#acSave'), async () => { const pe = PM.onboard ? PM.onboard.savePhone($('#acPhone').value) : ''; if (pe) { toast(pe, 'err'); $('#acPhone').focus(); return; } await api('PUT', '/api/me', { name: $('#acName').value.trim() || u.name, language: $('#acLang').value, theme: $('#acTheme').value }).then((r) => setUser(r.user)); toast(t('saved'), 'ok'); route(); });
+    $('#acSave').onclick = () => busy($('#acSave'), async () => { const ph = $('#acPhone').value.trim(), pe = ph && PM.onboard ? PM.onboard.validatePhone(ph) : ''; if (pe) { toast(pe, 'err'); $('#acPhone').focus(); return; } await api('PUT', '/api/me', { name: $('#acName').value.trim() || u.name, phone: ph, language: $('#acLang').value, theme: $('#acTheme').value }).then((r) => setUser(r.user)); toast(t('saved'), 'ok'); route(); });
     $('#pwSave').onclick = () => busy($('#pwSave'), async () => { const pr = await api('POST', '/api/me/password', { current: $('#pwCur').value, next: $('#pwNew').value }); $('#pwCur').value = ''; $('#pwNew').value = ''; toast(t('saved'), 'ok'); });
     $('#avFile').onchange = async (e) => { const f0 = e.target.files[0]; if (!f0) return; const f = await smallImage(f0, 256); const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', '/api/me/avatar', fd)); if (r) { setUser(r.user); toast(t('saved'), 'ok'); route(); } };
   };

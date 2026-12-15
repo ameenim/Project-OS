@@ -107,7 +107,8 @@
   const save = (k, v) => { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked, memory copy is used */ } };
   const freshBilling = () => ({ trialStart: Date.now(), paidAt: null, tokens: 0, shift: 0, usage: {}, invoices: [], auto: true, warned: 0, rbHide: null, srvEnd: null, srvExpired: false });
   let B = load('pm_billing') || freshBilling();
-  let O = load('pm_onboard') || { done: false, tour: false, phone: '', hide: false };
+  let O = load('pm_onboard') || { done: false, tour: false, hide: false };
+  delete O.phone; // the mobile number used to stay in the browser, also after sign out. It is saved with the account now.
   const saveB = () => save('pm_billing', B);
   const saveO = () => save('pm_onboard', O);
   saveB(); saveO();
@@ -280,12 +281,12 @@
   const region = (c) => { try { return new Intl.DisplayNames([loc()], { type: 'region' }).of(c) || c; } catch (e) { return c; } };
   const cleanPhone = (s) => String(s || '').replace(/[\s\-().‎]/g, '');
   function validatePhone(s) { const v = cleanPhone(s); if (!v) return t('ob_err_phone2'); return /^\+\d{8,15}$/.test(v) ? '' : t('ob_err_phone2'); }
-  function savePhone(s) { const e = validatePhone(s); if (e) return e; O.phone = cleanPhone(s); saveO(); return ''; }
+
   function splitPhone(p) { const hit = CC.map((c) => c[0]).sort((a, b) => b.length - a.length).find((c) => String(p || '').startsWith(c)); return hit ? [hit, p.slice(hit.length)] : ['+971', '']; }
 
   // ---------- setup checklist ----------
   const items = () => [
-    { k: 'details', done: !!O.phone && O.done, label: t('ob_c_details') },
+    { k: 'details', done: !!(S.user && S.user.phone) && O.done, label: t('ob_c_details') },
     { k: 'jira', done: !!S.status.jira, label: t('ob_c_jira') },
     { k: 'mail', done: !!S.status.graph, label: t('ob_c_mail') },
     { k: 'tour', done: !!O.tour, label: t('ob_c_tour') },
@@ -331,7 +332,7 @@
     if (wizOpen) return;
     wizOpen = true;
     let step = 0;
-    const [cc0, num0] = splitPhone(O.phone);
+    const [cc0, num0] = splitPhone(S.user && S.user.phone);
     const d = { name: (S.user && S.user.name) || '', cc: cc0, num: num0 };
     const m = PM.modal({ title: t('ob_title'), size: 'lg', body: '', footer: '', noBackdropClose: true, onClose: () => { wizOpen = false; if (!O.done) { O.skip = true; saveO(); } } });
     const bar = () => `<ol class="cw-steps" aria-label="${esc(t('cw_progress'))}">${['ob_s_welcome', 'ob_s_details', 'ob_s_tools'].map((s, i) => `<li class="${i === step ? 'on' : i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}><i>${i < step ? icon('check') : i + 1}</i><span>${t(s)}</span></li>`).join('')}</ol>`;
@@ -369,9 +370,9 @@
         m.$('#obName').setAttribute('aria-invalid', errs.name ? 'true' : 'false'); m.$('#obNum').setAttribute('aria-invalid', errs.phone ? 'true' : 'false');
         if (errs.name) return m.$('#obName').focus();
         if (errs.phone) return m.$('#obNum').focus();
-        const r = await PM.busy(m.$('#obNext'), () => PM.api('PUT', '/api/me', { name: d.name }));
+        const r = await PM.busy(m.$('#obNext'), () => PM.api('PUT', '/api/me', { name: d.name, phone: d.cc + digits }));
         if (!r) return;
-        S.user.name = r.user.name; O.phone = d.cc + digits; saveO();
+        S.user.name = r.user.name; S.user.phone = r.user.phone;
         step = 2; return draw();
       }
       if (step === 0) { step = 1; return draw(); }
@@ -518,5 +519,5 @@
 
   setTimeout(syncServer, 0);
   PM.billing = { ribbon, bind: bindRibbon, refresh, subscribe, info, sync: syncServer };
-  PM.onboard = { gate, wizard, tour, banner, bind, accountCards, bindAccount, phone: () => O.phone, validatePhone, savePhone, reset };
+  PM.onboard = { gate, wizard, tour, banner, bind, accountCards, bindAccount, validatePhone, reset };
 })();

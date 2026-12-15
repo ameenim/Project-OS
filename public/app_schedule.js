@@ -102,7 +102,7 @@
         });
         m.$('#impOk').onclick = async () => {
           answered = true;
-          if (m.$('#noAsk').checked) { await api('PUT', base, { impact_check: false }).catch(() => {}); g.impactOn = false; g.updateToolbar(); toast(t('impact_off_hint'), '', null); }
+          if (m.$('#noAsk').checked) { try { await api('PUT', `${base}/impact-check`, { on: false }); g.impactOn = false; g.updateToolbar(); toast(t('impact_off_hint'), '', null); } catch (e) { toast(e.message, 'err'); } }
           resolve(true); m.close();
         };
         m.$('#impOk').focus();
@@ -604,8 +604,9 @@
         if (ok && !opt) toast(t('undone'), 'ok');
       },
       onToggleImpact: async () => {
-        g.impactOn = !g.impactOn;
-        await busy(null, () => api('PUT', base, { impact_check: g.impactOn }));
+        const r = await busy(null, () => api('PUT', `${base}/impact-check`, { on: !g.impactOn }));
+        if (!r) return;
+        g.impactOn = r.impact_check;
         g.updateToolbar();
         toast(g.impactOn ? t('impact_on_msg') : t('impact_off_hint'));
       },

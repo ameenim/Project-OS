@@ -628,11 +628,11 @@
   // ================= Settings =================
   PM.views.tab_settings = async function (root, p, q, token) {
     let proj = p;
+    // a person with view only access, and anyone in a closed project, reads the settings. The server refuses the change as well.
+    const closed = p.status === 'closed', ro = p.can_edit === false || closed, dis = ro ? 'disabled' : '';
     let team = (await api('GET', `/api/projects/${p.id}/resources`)).resources;
     const DAYS = [0, 1, 2, 3, 4, 5, 6];
     const dayName = (d) => new Intl.DateTimeFormat(S.lang === 'ar' ? 'ar' : 'en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + d)));
-    const hooks = `${location.origin}/api/ingest`;
-    const key = S.user.ingest_key;
     const save = async (body, btn) => { const r = await busy(btn, () => api('PUT', `/api/projects/${p.id}`, body)); if (r) { proj = r.project; S.project = r.project; toast(t('saved'), 'ok'); } return r; };
 
     // ----- Team card: grouped by organization, searchable, edit in a dialog -----
@@ -645,15 +645,16 @@
     const tmRow = (r) => {
       const cell = (v) => (v ? `<span data-tip="${esc(v)}">${esc(v)}</span>` : '');
       return `<tr><td><div class="tm-who"><div class="avatar" aria-hidden="true">${esc(PM.initials(r.name))}</div><span class="tm-name" data-tip="${esc(r.name)}">${esc(r.name)}</span></div></td><td>${r.role ? esc(r.role) : '<span class="faint">' + t('tm_no_role') + '</span>'}</td><td>${r.organization ? esc(r.organization) : '<span class="faint">' + t('tm_no_org') + '</span>'}</td><td class="tm-cut">${cell(r.email)}</td><td class="tm-cut">${cell(r.teams_name)}</td><td class="tm-cut">${cell(r.jira_account)}</td>
-        <td class="right tm-act"><button type="button" class="btn sm ghost icon" data-redit="${r.id}" data-tip="${esc(t('tm_edit_tip', { name: r.name }))}" aria-label="${esc(t('tm_edit_tip', { name: r.name }))}">${icon('edit')}</button><button type="button" class="btn sm ghost icon" data-rdel="${r.id}" data-tip="${esc(t('tm_del_tip', { name: r.name }))}" aria-label="${esc(t('tm_del_tip', { name: r.name }))}">${icon('trash')}</button></td></tr>`;
+        ${ro ? '' : `<td class="right tm-act"><button type="button" class="btn sm ghost icon" data-redit="${r.id}" data-tip="${esc(t('tm_edit_tip', { name: r.name }))}" aria-label="${esc(t('tm_edit_tip', { name: r.name }))}">${icon('edit')}</button><button type="button" class="btn sm ghost icon" data-rdel="${r.id}" data-tip="${esc(t('tm_del_tip', { name: r.name }))}" aria-label="${esc(t('tm_del_tip', { name: r.name }))}">${icon('trash')}</button></td>`}</tr>`;
     };
     function drawTeam() {
       const card = $('#teamCard', root); if (!card) return;
-      card.innerHTML = `<div class="card-head"><h3 class="tm-title">${t('team')}</h3><span class="chip" aria-label="${team.length}">${team.length}</span><span class="grow"></span><button type="button" class="btn sm" id="r_extract" data-tip="${esc(t('tx_tip'))}">${icon('spark')}${t('tx_btn')}</button><button type="button" class="btn sm primary" id="r_add">${icon('plus')}${t('tm_add')}</button></div>
-        ${(() => { const gaps = team.filter((r) => !r.role || !r.email).length; return gaps ? `<div class="banner warn small mb" role="status"><span class="grow">${esc(t('tm_gaps', { n: gaps, total: team.length }))}</span></div>` : ''; })()}
+      card.innerHTML = `<div class="card-head"><h3 class="tm-title">${t('team')}</h3><span class="chip" aria-label="${team.length}">${team.length}</span><span class="grow"></span>${ro ? '' : `<button type="button" class="btn sm" id="r_extract" data-tip="${esc(t('tx_tip'))}">${icon('spark')}${t('tx_btn')}</button><button type="button" class="btn sm primary" id="r_add">${icon('plus')}${t('tm_add')}</button>`}</div>
+        ${(() => { const gaps = team.filter((r) => !r.role || !r.email).length; return gaps && !ro ? `<div class="banner warn small mb" role="status"><span class="grow">${esc(t('tm_gaps', { n: gaps, total: team.length }))}</span></div>` : ''; })()}
         ${team.length ? `<div class="tm-search"><span class="tm-search-i">${icon('search')}</span><input type="search" id="tmQ" value="${esc(tmQ)}" placeholder="${esc(t('tm_search'))}" aria-label="${esc(t('tm_search'))}"></div><div id="tmList"></div>` : `<div class="empty small">${t('no_team')}</div>`}
         <div class="small muted mt">${t('team_hint')}</div>`;
       if (team.length) { drawTeamList(); const q = $('#tmQ', card); q.oninput = PM.debounce(() => { tmQ = q.value; tmPage = 1; drawTeamList(); }, 160); }
+      if (ro) return;
       $('#r_add', card).onclick = () => personDialog(null);
       $('#r_extract', card).onclick = extractFromSchedule;
     }
@@ -665,7 +666,7 @@
       const from = (tmPage - 1) * TM_PAGE, rows = list.slice(from, from + TM_PAGE);
       const th = tmCols.map(([key, lab]) => { const on = tmSort.k === key; return `<th aria-sort="${on ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="tm-sort${on ? ' on' : ''}" data-sort="${key}" data-tip="${esc(t('tm_sort_tip'))}">${t(lab) === lab ? lab : t(lab)}${on ? `<span class="tm-arr">${dir > 0 ? '↑' : '↓'}</span>` : ''}</button></th>`; }).join('');
       const nums = Array.from({ length: pages }, (_, i) => i + 1).map((n) => `<button type="button" class="btn sm${n === tmPage ? ' primary' : ' ghost'}" data-pg="${n}" ${n === tmPage ? 'aria-current="page"' : ''}>${n}</button>`).join('');
-      box.innerHTML = list.length ? `<div class="table-wrap"><table class="t tm-table"><thead><tr>${th}<th></th></tr></thead><tbody>${rows.map(tmRow).join('')}</tbody></table></div>
+      box.innerHTML = list.length ? `<div class="table-wrap"><table class="t tm-table"><thead><tr>${th}${ro ? '' : '<th></th>'}</tr></thead><tbody>${rows.map(tmRow).join('')}</tbody></table></div>
         <div class="tm-pager"><span class="small muted">${t('tm_range', { from: from + 1, to: from + rows.length, total: list.length })}</span><span class="grow"></span>${pages > 1 ? `<button type="button" class="btn sm ghost icon" data-pg="${tmPage - 1}" ${tmPage === 1 ? 'disabled' : ''} data-tip="${esc(t('tm_prev'))}" aria-label="${esc(t('tm_prev'))}">${icon(S.lang === 'ar' ? 'fwd' : 'back')}</button>${nums}<button type="button" class="btn sm ghost icon" data-pg="${tmPage + 1}" ${tmPage === pages ? 'disabled' : ''} data-tip="${esc(t('tm_next'))}" aria-label="${esc(t('tm_next'))}">${icon(S.lang === 'ar' ? 'back' : 'fwd')}</button>` : ''}</div>` : `<div class="empty small">${t('tm_none')}</div>`;
       $$('[data-sort]', box).forEach((b) => (b.onclick = () => { tmSort = tmSort.k === b.dataset.sort ? { k: tmSort.k, dir: -tmSort.dir } : { k: b.dataset.sort, dir: 1 }; tmPage = 1; drawTeamList(); }));
       $$('[data-pg]', box).forEach((b) => (b.onclick = () => { tmPage = Number(b.dataset.pg); drawTeamList(); }));
@@ -716,23 +717,26 @@
         toast(t('tx_added', { n: ids.length }), 'ok', { label: t('undo'), fn: async () => { for (const id of ids) await api('DELETE', `/api/projects/${p.id}/resources/${id}`); await reloadTeam(); } });
       };
     }
+    // Holidays and the logo are saved at once. Only their own part of the page is drawn again, so text typed in the other cards stays.
+    const holsHtml = () => proj.holidays.map((h) => `<span class="chip">${h}${ro ? '' : ` <a href="#" role="button" data-rmh="${h}" aria-label="${esc(t('hol_remove', { d: h }))}">${icon('x')}</a>`}</span>`).join('') || `<span class="small faint">${t('no_holidays')}</span>`;
+    const logoHtml = () => (proj.client_logo ? `<img src="${esc(proj.client_logo)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">` : `<span class="faint small">${t('no_logo')}</span>`);
     function draw() {
       if (stale(token)) return;
       root.innerHTML = `<div class="page set-page"><div class="col gap-lg set-cols">
-        <div class="card"><div class="card-head"><h3>${t('general')}</h3></div><div class="row gap-lg wrap" style="align-items:flex-start"><div style="width:160px"><div class="small muted" style="margin-bottom:6px">${t('client_logo')}</div><div style="height:90px;border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;background:var(--surface-2);overflow:hidden">${proj.client_logo ? `<img src="${esc(proj.client_logo)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">` : `<span class="faint small">${t('no_logo')}</span>`}</div><label class="btn sm mt" style="width:100%;justify-content:center"><input type="file" id="logoF" accept="image/*" class="hidden">${icon('upload')}${t('upload_logo')}</label></div>
-          <div class="grow form-grid"><label class="f">${t('project_name')}<input type="text" id="s_name" value="${esc(proj.name)}"></label><label class="f">${t('project_code')}<input type="text" id="s_code" value="${esc(proj.code || '')}"></label><label class="f">${t('client')}<input type="text" id="s_client" value="${esc(proj.client || '')}"></label>
-          <label class="f">${t('currency')}<input type="text" id="s_cur" value="${esc(proj.currency || '')}" maxlength="3" style="text-transform:uppercase"></label><label class="f">${t('project_value')}<input type="number" id="s_val" value="${proj.value ?? ''}"></label><label class="f">${t('status')}<select id="s_status"><option value="active" ${proj.status === 'active' ? 'selected' : ''}>${t('active')}</option><option value="archived" ${proj.status === 'archived' ? 'selected' : ''}>${t('archived')}</option></select></label>
-          <label class="f">${t('start')}<input type="date" id="s_start" value="${proj.start_date || ''}"></label><label class="f">${t('finish')}<input type="date" id="s_end" value="${proj.end_date || ''}"></label></div></div><div class="row mt"><button class="btn primary" id="saveGen">${t('save')}</button></div></div>
-        <div class="card"><div class="card-head"><h3>${t('working_time')}</h3></div><div class="row wrap" style="gap:14px">${DAYS.map((d) => `<label class="check"><input type="checkbox" data-day="${d}" ${proj.work_days.includes(d) ? 'checked' : ''}>${dayName(d)}</label>`).join('')}</div>
-          <div class="form-grid mt" style="max-width:420px"><label class="f">${t('work_start')}<input type="time" id="s_ws" value="${proj.work_start || '08:00'}"></label><label class="f">${t('work_end')}<input type="time" id="s_we" value="${proj.work_end || '17:00'}"></label></div>
-          <div class="mt"><div class="small muted" style="margin-bottom:6px">${t('holidays')}</div><div class="row wrap" id="hols">${proj.holidays.map((h) => `<span class="chip">${h} <a href="#" data-rmh="${h}">${icon('x')}</a></span>`).join('') || `<span class="small faint">${t('no_holidays')}</span>`}<input type="date" id="holNew" style="width:auto"><button class="btn sm" id="holAdd">${t('add')}</button></div></div>
-          <div class="small muted mt">${t('calendar_note')}</div><div class="row mt"><button class="btn primary" id="saveCal">${t('save')}</button></div></div>
+        <div class="card"><div class="card-head"><h3>${t('general')}</h3></div><div class="row gap-lg wrap" style="align-items:flex-start"><div style="width:160px"><div class="small muted" style="margin-bottom:6px">${t('client_logo')}</div><div id="logoBox" style="height:90px;border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;background:var(--surface-2);overflow:hidden">${logoHtml()}</div>${ro ? '' : `<label class="btn sm mt" style="width:100%;justify-content:center"><input type="file" id="logoF" accept="image/*" class="hidden">${icon('upload')}${t('upload_logo')}</label>`}</div>
+          <div class="grow form-grid"><label class="f">${t('project_name')}<input type="text" id="s_name" value="${esc(proj.name)}" ${dis}></label><label class="f">${t('project_code')}<input type="text" id="s_code" value="${esc(proj.code || '')}" ${dis}></label><label class="f">${t('client')}<input type="text" id="s_client" value="${esc(proj.client || '')}" ${dis}></label>
+          <label class="f">${t('currency')}<input type="text" id="s_cur" value="${esc(proj.currency || '')}" maxlength="3" style="text-transform:uppercase" ${dis}></label><label class="f">${t('project_value')}<input type="number" id="s_val" value="${proj.value ?? ''}" ${dis}></label><label class="f">${t('status')}<select id="s_status" ${dis}>${closed ? `<option value="closed" selected>${t('pc_closed')}</option>` : ''}<option value="active" ${proj.status === 'active' ? 'selected' : ''}>${t('active')}</option><option value="archived" ${proj.status === 'archived' ? 'selected' : ''}>${t('archived')}</option></select></label>
+          <label class="f">${t('start')}<input type="date" id="s_start" value="${proj.start_date || ''}" ${dis}></label><label class="f">${t('finish')}<input type="date" id="s_end" value="${proj.end_date || ''}" ${dis}></label></div></div>${ro ? '' : `<div class="row mt"><button class="btn primary" id="saveGen">${t('save')}</button></div>`}</div>
+        <div class="card"><div class="card-head"><h3>${t('working_time')}</h3></div><div class="row wrap" style="gap:14px">${DAYS.map((d) => `<label class="check"><input type="checkbox" data-day="${d}" ${proj.work_days.includes(d) ? 'checked' : ''} ${dis}>${dayName(d)}</label>`).join('')}</div>
+          <div class="form-grid mt" style="max-width:420px"><label class="f">${t('work_start')}<input type="time" id="s_ws" value="${proj.work_start || '08:00'}" ${dis}></label><label class="f">${t('work_end')}<input type="time" id="s_we" value="${proj.work_end || '17:00'}" ${dis}></label></div>
+          <div class="mt"><div class="small muted" style="margin-bottom:6px">${t('holidays')}</div><div class="row wrap"><div class="row wrap" id="hols">${holsHtml()}</div>${ro ? '' : `<input type="date" id="holNew" style="width:auto" aria-label="${esc(t('holidays'))}"><button class="btn sm" id="holAdd">${t('add')}</button>`}</div></div>
+          ${ro ? '' : `<div class="small muted mt">${t('calendar_note')}</div><div class="row mt"><button class="btn primary" id="saveCal">${t('save')}</button></div>`}</div>
         <div class="card" id="teamCard"></div>
-        <div class="card"><div class="card-head"><h3>${t('pl_title')}</h3></div><div class="small muted mb">${t('pl_hint')}</div><div class="form-grid"><label class="f">${t('pl_sp')}<input type="url" id="s_sp" value="${esc(proj.sharepoint_url || '')}" placeholder="https://company.sharepoint.com/sites/project"></label><label class="f">${t('pl_jira')}<input type="url" id="s_jiraurl" value="${esc(proj.jira_url || '')}" placeholder="https://company.atlassian.net/browse/PROJ"></label></div><div class="pj-box" id="pjBox" role="status" hidden></div>
-          <div class="row mt"><button class="btn primary" id="saveLinks">${t('save')}</button><span class="small muted" id="plConnNote">${t('pl_conn_note')} <a href="#/account">${t('pl_conn_go')}</a></span></div></div>
-        <div class="card"><div class="card-head"><h3>${t('integrations')}</h3></div><div class="form-grid"><label class="f">${t('jira_key')}<input type="text" id="s_jira" value="${esc(proj.jira_key || '')}" placeholder="PROJ"></label><label class="f">${t('teams_channel')}<input type="text" id="s_teams" value="${esc(proj.teams_channel || '')}" placeholder="teamId/channelId"></label></div>
-          <div class="row mt" style="gap:16px"><label class="switch"><input type="checkbox" id="s_auto" ${proj.auto_apply ? 'checked' : ''}><span></span></label><div class="grow"><b>${t('auto_apply')}</b><div class="small muted">${t('auto_apply_hint')}</div></div><label class="f" style="width:130px">${t('threshold')} %<input type="number" id="s_thr" min="50" max="100" value="${Math.round((proj.auto_threshold || 0.9) * 100)}"></label></div>
-          <div class="row mt"><button class="btn primary" id="saveInt">${t('save')}</button></div></div>
+        <div class="card"><div class="card-head"><h3>${t('pl_title')}</h3></div><div class="small muted mb">${t('pl_hint')}</div><div class="form-grid"><label class="f">${t('pl_sp')}<input type="url" id="s_sp" value="${esc(proj.sharepoint_url || '')}" placeholder="https://company.sharepoint.com/sites/project" ${dis}></label><label class="f">${t('pl_jira')}<input type="url" id="s_jiraurl" value="${esc(proj.jira_url || '')}" placeholder="https://company.atlassian.net/browse/PROJ" ${dis}></label></div><div class="pj-box" id="pjBox" role="status" hidden></div>
+          <div class="row mt">${ro ? '' : `<button class="btn primary" id="saveLinks">${t('save')}</button>`}<span class="small muted" id="plConnNote" ${ro ? 'hidden' : ''}>${t('pl_conn_note')} <a href="#/account">${t('pl_conn_go')}</a></span></div></div>
+        <div class="card"><div class="card-head"><h3>${t('auto_card')}</h3></div>
+          <div class="row" style="gap:16px"><label class="switch"><input type="checkbox" id="s_auto" aria-label="${esc(t('auto_apply'))}" ${proj.auto_apply ? 'checked' : ''} ${dis}><span></span></label><div class="grow"><b>${t('auto_apply')}</b><div class="small muted">${t('auto_apply_hint')}</div></div><label class="f" style="width:130px">${t('threshold')} %<input type="number" id="s_thr" min="50" max="100" value="${Math.round((proj.auto_threshold || 0.9) * 100)}" ${dis}></label></div>
+          ${ro ? '' : `<div class="row mt"><button class="btn primary" id="saveInt">${t('save')}</button></div>`}</div>
         ${PM.data.projectCards(proj)}
         <div class="card"><div class="card-head"><h3 style="color:var(--danger)">${t('danger_zone')}</h3></div><div class="row"><div class="grow small muted">${proj.can_delete === false ? t('delete_project_pm_only') : t('delete_project_hint')}</div>${proj.can_delete === false ? '' : `<button class="btn danger" id="delProj">${icon('trash')}${t('delete_project')}</button>`}</div></div></div></div>`;
       bind();
@@ -745,7 +749,7 @@
       let J; try { J = (await api('GET', `/api/projects/${p.id}/jira`)).jira; } catch (e) { return; }
       if (!J.managed || !inp.isConnected) return;
       $('#plConnNote', root).hidden = true; box.hidden = false;
-      if ($('#s_jira', root)) $('#s_jira', root).closest('label').hidden = true; // the link decides the Jira project here, so the old key field has no effect
+
       const saved = () => proj.jira_url || '';
       const warn = (text, ask) => `<div class="banner warn small">${icon('alert')}<div class="grow">${esc(text)}</div>${ask ? `<button class="btn sm" type="button" id="pjAsk">${t('pj_ask')}</button>` : ''}</div>`;
       const still = () => { box.innerHTML = J.reason ? warn(t('pj_r_' + J.reason, { site: J.site || '' })) : !J.connected ? warn(t('pj_r_disconnected')) : `<div class="small muted">${esc(J.linked ? t('pj_linked', { key: J.linked }) : t('pj_hint', { site: J.site }))}</div>`; };
@@ -767,18 +771,29 @@
       inp.oninput = () => { run++; const x = inp.value.trim(); sv.disabled = !!x && x !== saved(); clearTimeout(timer); timer = setTimeout(check, 450); };
       still();
     }
-    function bind() {
-      bindJira();
-      const v = (id) => $('#' + id, root).value;
-      $('#saveGen', root).onclick = (e) => save({ name: v('s_name'), code: v('s_code'), client: v('s_client'), currency: v('s_cur').toUpperCase(), value: v('s_val'), status: v('s_status'), start_date: v('s_start'), end_date: v('s_end') }, e.currentTarget);
-      $('#logoF', root).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', `/api/projects/${p.id}/logo`, fd)); if (r) { proj = { ...proj, ...r.project }; S.project = proj; toast(t('saved'), 'ok'); PM.projectView(p.id, 'settings', new URLSearchParams()); } };
-      $('#saveLinks', root).onclick = async (e) => { if (await save({ sharepoint_url: v('s_sp'), jira_url: v('s_jiraurl').trim() }, e.currentTarget)) bindJira(); };
-      $('#saveCal', root).onclick = (e) => save({ work_days: $$('[data-day]:checked', root).map((c) => Number(c.dataset.day)), work_start: v('s_ws'), work_end: v('s_we'), holidays: proj.holidays }, e.currentTarget);
-      $('#holAdd', root).onclick = async () => { const d = v('holNew'); if (!d) return; const r = await save({ holidays: [...proj.holidays, d] }); if (r) draw(); };
-      $$('[data-rmh]', root).forEach((a) => (a.onclick = async (e) => { e.preventDefault(); const r = await save({ holidays: proj.holidays.filter((h) => h !== a.dataset.rmh) }); if (r) draw(); }));
-      $('#saveInt', root).onclick = (e) => save({ jira_key: v('s_jira'), teams_channel: v('s_teams'), auto_apply: $('#s_auto', root).checked, auto_threshold: Number(v('s_thr')) / 100 }, e.currentTarget);
+    function bindDelete() {
       const delBtn = $('#delProj', root);
       if (delBtn) delBtn.onclick = async () => { if (await confirmDlg({ title: t('delete_project'), message: t('confirm_delete_project', { name: esc(proj.name) }), ok: t('delete_project'), danger: true })) { const r = await busy(null, () => api('DELETE', `/api/projects/${p.id}`)); if (r) location.hash = '#/projects'; } };
+    }
+    function bind() {
+      bindJira();
+      bindDelete();
+      if (ro) return; // nothing to save
+      const v = (id) => $('#' + id, root).value;
+      $('#saveGen', root).onclick = (e) => save({ name: v('s_name'), code: v('s_code'), client: v('s_client'), currency: v('s_cur').toUpperCase(), value: v('s_val'), status: v('s_status'), start_date: v('s_start'), end_date: v('s_end') }, e.currentTarget);
+      $('#logoF', root).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', `/api/projects/${p.id}/logo`, fd)); e.target.value = ''; if (r) { proj = { ...proj, ...r.project }; S.project = proj; toast(t('saved'), 'ok'); drawLogo(); } };
+      $('#saveLinks', root).onclick = async (e) => { if (await save({ sharepoint_url: v('s_sp'), jira_url: v('s_jiraurl').trim() }, e.currentTarget)) bindJira(); };
+      $('#saveCal', root).onclick = (e) => save({ work_days: $$('[data-day]:checked', root).map((c) => Number(c.dataset.day)), work_start: v('s_ws'), work_end: v('s_we'), holidays: proj.holidays }, e.currentTarget);
+      $('#holAdd', root).onclick = async () => { const d = v('holNew'); if (!d) return; if (await save({ holidays: [...proj.holidays, d] })) { $('#hols', root).innerHTML = holsHtml(); $('#holNew', root).value = ''; } };
+      $('#hols', root).onclick = async (e) => { const a = e.target.closest('[data-rmh]'); if (!a) return; e.preventDefault(); if (await save({ holidays: proj.holidays.filter((h) => h !== a.dataset.rmh) })) $('#hols', root).innerHTML = holsHtml(); };
+      $('#saveInt', root).onclick = (e) => save({ auto_apply: $('#s_auto', root).checked, auto_threshold: Number(v('s_thr')) / 100 }, e.currentTarget);
+    }
+    function drawLogo() {
+      $('#logoBox', root).innerHTML = logoHtml();
+      const title = $('.proj-head .proj-title'); if (!title || !proj.client_logo) return;
+      let img = $('img.logo', title);
+      if (!img) { img = document.createElement('img'); img.className = 'logo'; img.alt = ''; title.prepend(img); }
+      img.src = proj.client_logo;
     }
     draw();
   };
