@@ -90,6 +90,7 @@
   stubView('organization', 'org'); stubView('tab_meetings', 'meetings'); stubView('tab_closure', 'closure'); stubView('brand', 'brand');
   stubView('agents', 'agents'); stubView('widgetBuilder', 'wbuilder');
   stubObject('connect', ['wizard', 'mountRows'], 'connect');
+  stubObject('agentRules', ['me', 'org'], 'agents');
   stubObject('clientTpl', ['upload', 'open', 'readLogo'], 'docs');
   stubObject('docEditor', ['open'], 'docs');
   const askStub = (...a) => lazy.load('closure').then(() => { if (PM.askNotDelivered === askStub) throw new Error(t('err_network')); return PM.askNotDelivered(...a); });
@@ -223,7 +224,7 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  Object.assign(PM, { api, download, prefetch, forgetReads: forget });
+  Object.assign(PM, { api, download, prefetch, forgetReads: forget, smallImage });
 
   // ---------- toast and modal ----------
   function toast(msg, type = '', action) {
@@ -392,23 +393,16 @@
     return `<nav class="proj-crumb small muted" aria-label="${esc(t('nav_org'))}">${part(org || t('nav_org'))} / ${part(o.program)}</nav>`;
   }
   // ---------- organization menu ----------
-  // A person with organization roles gets a short section: Structure, People and Plan and governance. Each role sees only the
-  // entries that make sense for it, and a count shows on the Dashboard and Structure when something needs the person to act.
-  const orgPages = () => {
-    const OR = (S.status && S.status.org_roles) || [];
-    const out = [];
-    if (OR.some((r) => r !== 'auditor' && r !== 'project_manager')) out.push(['org_structure', 'structure', 'cols', 'nav_org_structure'], ['org_people', 'people', 'user', 'nav_org_people']);
-    if (OR.some((r) => ['admin', 'pmo_director', 'program_manager'].includes(r))) out.push(['org_integrations', 'integrations', 'link', 'nav_org_integrations']);
-    if (OR.some((r) => ['admin', 'pmo_director', 'auditor'].includes(r))) out.push(['org_plan', 'plan', 'gear', 'nav_org_plan']);
-    return out;
-  };
+  // A person with organization roles gets the Structure screen here, because it is daily work. People, integrations, the plan
+  // and the other rules of the organization are settings and live in Settings (app_settings.js). A count shows on the Dashboard
+  // and Structure when something needs the person to act.
   const orgBadgeHtml = () => (S.orgBadge ? `<span class="badge-count" data-org-badge>${S.orgBadge}</span>` : '<span data-org-badge hidden></span>');
   function orgNav(active) {
     const st = S.status;
     if (!st || !st.org) return '';
-    const pages = st.org_id ? orgPages() : [];
-    if (!pages.length) return `<a href="#/organization" class="${active === 'organization' ? 'active' : ''}">${icon('user')}${t('nav_org')}</a>`;
-    return `<div class="nav-title">${t('nav_org')}</div>${pages.map(([key, path, ic, label]) => `<a href="#/organization/${st.org_id}/${path}" class="${active === key ? 'active' : ''}">${icon(ic)}<span class="grow">${t(label)}</span>${path === 'structure' ? orgBadgeHtml() : ''}</a>`).join('')}`;
+    if (!st.org_id) return `<a href="#/organization" class="${active === 'organization' ? 'active' : ''}">${icon('user')}${t('nav_org')}</a>`;
+    if (!(st.org_roles || []).some((r) => r !== 'auditor' && r !== 'project_manager')) return '';
+    return `<a href="#/organization/${st.org_id}/structure" class="${active === 'org_structure' ? 'active' : ''}">${icon('cols')}<span class="grow">${t('nav_org_structure')}</span>${orgBadgeHtml()}</a>`;
   }
   // The count of things waiting on the person comes from the structure endpoint and is asked again at most once a minute.
   async function refreshOrgBadge(force) {
@@ -422,16 +416,16 @@
   function paintOrgBadge() { $$('[data-org-badge]').forEach((b) => { b.textContent = S.orgBadge || ''; b.hidden = !S.orgBadge; b.className = S.orgBadge ? 'badge-count' : ''; }); }
   PM.orgBadge = { refresh: refreshOrgBadge };
   function shell(active, content, projHead) {
-    // organization roles decide which entries make sense. Viewer and Auditor only read, an Auditor has no project work, and a PMO Director, Program Manager, Viewer or Auditor has no plan of their own to pay for.
-    const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor'), noThink = OR.length > 0 && OR.every((r) => ['viewer', 'auditor'].includes(r)), noBill = OR.length > 0 && OR.every((r) => ['pmo_director', 'program_manager', 'viewer', 'auditor'].includes(r));
+    // organization roles decide which entries make sense. Viewer and Auditor only read, and an Auditor has no project work.
+    const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor'), noThink = OR.length > 0 && OR.every((r) => ['viewer', 'auditor'].includes(r));
     $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell"><aside class="sidebar"><div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button" aria-label="${t('nav_hide')}" title="${t('nav_hide')}">${icon('chev_l')}</button></div>
-      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}<span class="grow">${t('nav_dashboard')}</span>${orgBadgeHtml()}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noThink ? '' : `<a href="#/agents" class="${active === 'agents' ? 'active' : ''}">${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${noBill ? '' : `<a href="#/billing" class="${active === 'billing' ? 'active' : ''}">${icon('coin')}${t('nav_billing')}</a>`}${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
+      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}<span class="grow">${t('nav_dashboard')}</span>${orgBadgeHtml()}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noThink ? '' : `<a href="#/agents" class="${active === 'agents' ? 'active' : ''}">${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a><a href="#/settings" id="navSettings" class="${active === 'settings' ? 'active' : ''}">${icon('gear')}${t('nav_settings')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
       <div class="spacer"></div>
       <div class="side-prefs">
         <div class="pref"><span class="pref-ic">${icon(S.theme === 'dark' ? 'moon' : 'sun')}</span><span class="grow">${t('dark_mode')}</span><button type="button" class="tgl ${S.theme === 'dark' ? 'on' : ''}" id="themeBtn" role="switch" aria-checked="${S.theme === 'dark'}" aria-label="${t('dark_mode')}" data-tip="${t('dark_mode')}"><i>${icon(S.theme === 'dark' ? 'moon' : 'sun')}</i></button></div>
         <div class="pref"><span class="pref-ic">${icon('globe')}</span><span class="grow">${t('language')}</span><button type="button" class="seg2" id="langBtn" aria-label="${t('language')}" data-tip="${t('language')}"><span class="${S.lang !== 'ar' ? 'on' : ''}">EN</span><span class="${S.lang === 'ar' ? 'on' : ''}">عربي</span></button></div>
       </div>
-      <div class="user-row"><a class="user-chip grow" href="#/account" style="text-decoration:none;color:inherit">${avatarHtml(S.user)}<div class="grow" style="min-width:0"><div style="font-weight:var(--fw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.user.name)}</div><div class="small muted">${t('account_settings')}</div></div></a>
+      <div class="user-row"><a class="user-chip grow" href="#/settings/profile" style="text-decoration:none;color:inherit">${avatarHtml(S.user)}<div class="grow" style="min-width:0"><div style="font-weight:var(--fw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.user.name)}</div><div class="small muted">${t('st_profile')}</div></div></a>
         <button type="button" class="btn ghost icon" id="logoutBtn" aria-label="${t('sign_out')}" data-tip="${t('sign_out')}">${icon('logout')}</button></div></aside>
       <main class="main" id="main">${projHead || ''}<div id="content">${content}</div></main></div>`;
     // hide and show the side menu, remembered between visits
@@ -456,9 +450,10 @@
     refreshOrgBadge();
     $$('.sidebar a', shellEl).forEach((a) => a.addEventListener('click', () => shellEl.classList.remove('nav-open')));
     projectFlyout();
-    $('#themeBtn').onclick = () => setPref({ theme: S.theme === 'dark' ? 'light' : 'dark' });
-    $('#langBtn').onclick = () => setPref({ language: S.lang === 'ar' ? 'en' : 'ar' });
-    $('#logoutBtn').onclick = () => signOut();
+    // these draw the screen again or leave it, so unsaved settings are asked about first
+    $('#themeBtn').onclick = () => PM.guard.leave(() => setPref({ theme: S.theme === 'dark' ? 'light' : 'dark' }));
+    $('#langBtn').onclick = () => PM.guard.leave(() => setPref({ language: S.lang === 'ar' ? 'en' : 'ar' }));
+    $('#logoutBtn').onclick = () => PM.guard.leave(() => signOut());
     if (PM.billing) PM.billing.bind();
     if (PM.notify) PM.notify.mount();
   }
@@ -507,6 +502,7 @@
     catch (e) { S.lang = was.lang; S.theme = was.theme; applyPrefs(); toast(e.message, 'err'); PM.vt(route); }
   }
   PM.setPref = setPref;
+  PM.setUser = setUser;
   PM.shell = shell;
   PM.loadProjects = loadProjects;
 
@@ -616,32 +612,6 @@
   }
   PM.newProjectDialog = newProjectDialog;
 
-  // ---------- account ----------
-  PM.views.account = async function () {
-    shell('', '');
-    const u = S.user;
-    $('#content').innerHTML = `<div class="page" style="max-width:760px"><div class="page-head"><h1>${t('account_settings')}</h1></div>
-      <div class="card"><div class="row gap-lg">${avatarHtml(u, 'lg')}<div class="grow"><div style="font-weight:var(--fw);font-size:var(--fs-heading)">${esc(u.name)}</div><div class="muted">${esc(u.email)}</div></div><label class="btn"><input type="file" id="avFile" accept="image/*" class="hidden">${icon('upload')}${t('upload_photo')}</label></div></div>
-      <div class="card mt"><div class="card-head"><h3>${t('profile')}</h3></div><div class="form-grid"><label class="f">${t('name')}<input type="text" id="acName" value="${esc(u.name)}"></label><label class="f">${t('email')}<input type="text" value="${esc(u.email)}" disabled></label>
-        <label class="f">${t('ob_mobile')}<input type="tel" id="acPhone" dir="ltr" value="${esc(u.phone || '')}" placeholder="+971501234567" inputmode="tel" autocomplete="tel"></label><span></span>
-        <label class="f">${t('interface_language')}<select id="acLang"><option value="en" ${S.lang === 'en' ? 'selected' : ''}>English</option><option value="ar" ${S.lang === 'ar' ? 'selected' : ''}>العربية</option></select></label>
-        <label class="f">${t('appearance')}<select id="acTheme"><option value="light" ${S.theme === 'light' ? 'selected' : ''}>${t('light')}</option><option value="dark" ${S.theme === 'dark' ? 'selected' : ''}>${t('dark')}</option></select></label></div>
-        <div class="row mt"><button class="btn primary" id="acSave">${t('save')}</button></div></div>
-      ${PM.onboard ? PM.onboard.accountCards() : ''}
-      ${PM.data ? PM.data.accountCard() : ''}
-      ${PM.email ? PM.email.accountCard() : ''}
-      <div class="card mt"><div class="card-head"><h3>${t('change_password')}</h3></div><div class="form-grid"><label class="f">${t('current_password')}<input type="password" id="pwCur" autocomplete="current-password"></label><label class="f">${t('new_password')}<input type="password" id="pwNew" autocomplete="new-password" minlength="8"></label></div><div class="row mt"><button class="btn" id="pwSave">${t('update_password')}</button></div></div>
-      <div class="card mt"><div class="card-head"><h3>${t('cw_connections')}</h3></div><div class="small muted mb">${t('cw_connections_hint')}</div><div id="connHost" class="conn-list"></div></div>
-      <div class="card mt"><div class="card-head"><h3>${t('ai_engine')}</h3></div><div class="row wrap"><span class="chip ${S.status.claude ? 'green' : 'amber'}">${S.status.claude ? `${t('ai_on')} (${esc(S.status.model)})` : t('ai_rules')}</span><span class="chip ${S.status.jira ? 'green' : ''}">Jira ${S.status.jira ? t('connected') : t('not_configured')}</span><span class="chip ${S.status.graph ? 'green' : ''}">Microsoft 365 ${S.status.graph ? t('connected') : t('not_configured')}</span></div><p class="small muted" style="margin-bottom:0">${t('ai_engine_hint')}</p></div></div>`;
-    if ($('#connHost') && PM.connect) PM.connect.mountRows($('#connHost'));
-    if (PM.onboard) PM.onboard.bindAccount($('#content'));
-    if (PM.data) PM.data.bindAccount($('#content'));
-    if (PM.email) PM.email.bindAccount($('#content'));
-    $('#acSave').onclick = () => busy($('#acSave'), async () => { const ph = $('#acPhone').value.trim(), pe = ph && PM.onboard ? PM.onboard.validatePhone(ph) : ''; if (pe) { toast(pe, 'err'); $('#acPhone').focus(); return; } await api('PUT', '/api/me', { name: $('#acName').value.trim() || u.name, phone: ph, language: $('#acLang').value, theme: $('#acTheme').value }).then((r) => setUser(r.user)); toast(t('saved'), 'ok'); route(); });
-    $('#pwSave').onclick = () => busy($('#pwSave'), async () => { const pr = await api('POST', '/api/me/password', { current: $('#pwCur').value, next: $('#pwNew').value }); $('#pwCur').value = ''; $('#pwNew').value = ''; toast(t('saved'), 'ok'); });
-    $('#avFile').onchange = async (e) => { const f0 = e.target.files[0]; if (!f0) return; const f = await smallImage(f0, 256); const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', '/api/me/avatar', fd)); if (r) { setUser(r.user); toast(t('saved'), 'ok'); route(); } };
-  };
-
   // ---------- project shell ----------
   // what each tab asks for first, so it can be asked for while the project itself is still on its way
   const TAB_READS = {
@@ -653,7 +623,6 @@
     inbox: (id) => [`/api/projects/${id}/inbox`, `/api/projects/${id}/sync-history`],
     documents: (id) => [`/api/projects/${id}/documents`, `/api/projects/${id}/items?kind=deliverable`],
     reports: (id) => ['/api/doc-types', '/api/templates', `/api/projects/${id}/generated`, `/api/projects/${id}/folders`],
-    settings: (id) => [`/api/projects/${id}/resources`, `/api/projects/${id}/members`],
   };
   const TABS = [['overview', 'chart'], ['review', 'check'], ['schedule', 'cal'], ['logs', 'list'], ['meetings', 'mic'], ['inbox', 'inbox'], ['documents', 'file'], ['reports', 'spark'], ['closure', 'flag'], ['thinking', 'chat'], ['settings', 'gear']];
   // Project shortcuts in the header: icon only buttons, each with a tooltip and an accessible name.
@@ -744,10 +713,19 @@
     try { return await dispatch(parts, qs, soft); }
     catch (e) { if (mine === routeRun && S.token) viewFail(e); }
   }
+  // Settings used to live in several screens. Their addresses are still in emails, in chat answers and in bookmarks.
+  function movedTo([a, b, c, d]) {
+    if (a === 'account') return '#/settings/profile';
+    if (a === 'billing') return '#/settings/billing';
+    if (a === 'agents' && b === 'setup') return '#/settings/agent-rules';
+    if (a === 'organization' && ['people', 'integrations', 'plan'].includes(c)) return `#/settings/org/${Number(b)}/${c === 'plan' && d === 'security' ? 'security' : c}${c === 'people' && d ? '/' + d : ''}`;
+    return null;
+  }
   async function dispatch(parts, qs, soft) {
-    if (!parts.length) { const OR = (S.status && S.status.org_roles) || []; if (OR.length && OR.every((r) => r === 'auditor')) { location.hash = '#/organization'; return; } return PM.views.dashboard(); }
-    if (parts[0] === 'billing') { S.project = null; return PM.views.billing(); }
-    if (parts[0] === 'organization') { S.project = null; return PM.views.organization(parts[1] ? Number(parts[1]) : null, ['structure', 'people', 'plan', 'integrations'].includes(parts[2]) ? parts[3] || null : parts[3] ? Number(parts[3]) : null, parts[2] || null); }
+    if (!parts.length) { const OR = (S.status && S.status.org_roles) || []; if (OR.length && OR.every((r) => r === 'auditor')) { location.replace('#/settings/org'); return; } return PM.views.dashboard(); }
+    const moved = movedTo(parts); if (moved) { location.replace(moved); return; }
+    if (parts[0] === 'settings') return PM.views.settings(parts.slice(1));
+    if (parts[0] === 'organization') { S.project = null; return PM.views.organization(parts[1] ? Number(parts[1]) : null, parts[3] && parts[2] !== 'structure' ? Number(parts[3]) : null, parts[2] || null); }
     if (parts[0] === 'support') { S.project = null; return PM.views.support(parts[1] ? Number(parts[1]) : null); }
     if (parts[0] === 'brand') { S.project = null; return PM.views.brand(); }
     if (parts[0] === 'projects') { S.project = null; return PM.views.projects(); }
@@ -762,13 +740,17 @@
       if (parts[1] && parts[2] === 'edit') return PM.views.widgetBuilder(Number(parts[1]));
       return PM.views.widgets(new URLSearchParams(qs || ''));
     }
-    if (parts[0] === 'account') return PM.views.account();
-    if (parts[0] === 'p' && parts[1]) return PM.projectView(Number(parts[1]), parts[2] && parts[2] !== 'trends' ? parts[2] : 'overview', new URLSearchParams(qs || ''), { soft });
+    if (parts[0] === 'p' && parts[1]) {
+      const query = new URLSearchParams(qs || ''), fr = parts[2] === 'settings' && $('#psFrame');
+      if (parts[2] === 'settings' && parts[3]) query.set('section', parts[3]);
+      // moving between the sections of the project settings keeps the page and changes only the section
+      return PM.projectView(Number(parts[1]), parts[2] && parts[2] !== 'trends' ? parts[2] : 'overview', query, { soft: soft || !!(fr && fr.dataset.sig === [parts[1], S.lang, S.theme].join()) });
+    }
     location.hash = '#/';
   }
   PM.route = route;
   // reload what is on screen after a change made somewhere else (the chat), without rebuilding the page frame
-  PM.refresh = () => { S.soft = true; return route(); };
+  PM.refresh = () => { if (PM.guard.unsaved().length) return; S.soft = true; return route(); };
   // page transitions: cross fade the whole view where the browser supports it
   PM.vt = (fn) => { const rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; if (document.startViewTransition && !rm && S.token) { try { const tr = document.startViewTransition(fn); ['ready', 'finished'].forEach((k) => tr[k] && tr[k].catch(() => {})); return tr; } catch (e) { /* fall through */ } } return fn(); };
   // Problems in the browser are reported to the server so the super admin can see them. At most five per page visit.
@@ -783,6 +765,6 @@
     window.addEventListener('error', (e) => { if (e.message && !/ResizeObserver loop/.test(e.message)) { send(e.message, e.error && e.error.stack); offer(); } });
     window.addEventListener('unhandledrejection', (e) => { const r = e.reason; send('Unhandled promise rejection: ' + ((r && r.message) || r), r && r.stack); });
   })();
-  PM.start = () => { window.addEventListener('hashchange', () => PM.vt(route)); route(); setTimeout(lazy.warm, 3500); };
+  PM.start = () => { window.addEventListener('hashchange', (e) => { if (!PM.guard.hold(e)) PM.vt(route); }); route(); setTimeout(lazy.warm, 3500); };
   document.addEventListener('click', (e) => { const a = e.target.closest('[data-go]'); if (a && a.tagName !== 'TR') location.hash = a.dataset.go; });
 })();

@@ -17,7 +17,7 @@
 
   // ---------- text ----------
   Object.assign(PM.I18N.en, {
-    nav_billing: 'Billing and plan', nav_org: 'Organization', u_m: 'M', u_k: 'K',
+    nav_org: 'Organization', u_m: 'M', u_k: 'K',
     ob_title: 'Set up your account', ob_s_welcome: 'Welcome', ob_s_details: 'Your details', ob_s_tools: 'Connect tools',
     ob_welcome_h: 'Welcome to Project OS', ob_welcome_p: 'Three quick steps and you are ready to run your first project. This takes about two minutes.',
     ob_trial_h: '15 days free', ob_trial_p: 'Your trial includes the full product and 10 million tokens. No card needed to start.',
@@ -26,7 +26,7 @@
     ob_details_h: 'Your details', ob_details_p: 'Your name appears on reports and comments. We use your mobile number for account alerts.',
     ob_name: 'Full name', ob_email: 'Email', ob_email_hint: 'This is your sign in email. It cannot be changed here.', ob_mobile: 'Mobile number', ob_country: 'Country code', ob_mobile_hint: 'Digits only, for example 50 123 4567.',
     ob_err_name: 'Enter your full name.', ob_err_phone: 'Enter a valid mobile number with 7 to 12 digits.', ob_err_phone2: 'Enter your mobile number with the country code, for example ‎+971501234567.',
-    ob_tools_h: 'Connect your tools', ob_tools_p: 'Jira brings in task updates. Your email brings in messages about your projects. Both are optional now and you can connect them later in Account settings.', ob_tools_hint: 'You can connect or disconnect at any time.',
+    ob_tools_h: 'Connect your tools', ob_tools_p: 'Jira brings in task updates. Your email brings in messages about your projects. Both are optional now and you can connect them later in Settings.', ob_tools_hint: 'You can connect or disconnect at any time.',
     ob_trial_note: 'Start with a 15 day free trial. No card needed.',
     ob_ban_h: 'Finish setting up your account', ob_ban_p: '{done} of {total} steps done.', ob_ban_go: 'Continue setup', ob_ban_hide: 'Hide',
     ob_c_details: 'Name and mobile number', ob_c_jira: 'Connect Jira', ob_c_mail: 'Connect email', ob_c_tour: 'Take the tour', ob_replay: 'Replay the tour', ob_guide: 'Setup guide', ob_guide_hint: 'Everything you need to get started.', ob_done: 'Done', ob_open: 'Open',
@@ -36,8 +36,8 @@
     tour_projects_t: 'Projects', tour_projects_b: 'Open any project to review documents, edit the schedule, read updates and create reports. Hover to see them all.',
     tour_calendar_t: 'Calendar', tour_calendar_b: 'Every task and payment due date across your projects in one place.',
     tour_new_t: 'Create a project', tour_new_b: 'Name it, attach the contract or proposal, and the AI builds a first draft of your plan for you to review.',
-    tour_billing_t: 'Billing and plan', tour_billing_b: 'Follow your trial, subscribe for $25 per month and watch your token use.',
-    tour_account_t: 'Account settings', tour_account_b: 'Update your details, connect Jira and email, and replay this tour any time.',
+
+    tour_account_t: 'Settings', tour_account_b: 'Update your details, connect Jira and email, and replay this tour any time.',
     tour_prefs_t: 'Language and appearance', tour_prefs_b: 'Switch between English and Arabic, and between light and dark mode.',
     tour_end_t: 'You are ready to go', tour_end_b: 'Create your first project, or explore the demo project first.', tour_create: 'Create a project', tour_explore: 'Explore the demo',
     rb_label: 'Plan and token usage', rb_trial: 'Free trial ends in {days}', rb_sub: 'Subscription ends in {days}', rb_trial_over: 'Your free trial has ended', rb_sub_over: 'Your subscription has ended',
@@ -49,17 +49,17 @@
     sub_pay_note: 'Payment is handled by a secure checkout page. Project OS never sees your card details.', sub_demo: 'Demo only. No payment is taken.', sub_pay: 'Pay $25.00',
     sub_closed_h: 'Plans are set up by our team', sub_closed_p: 'Online payment is not connected yet. Contact support and we will activate your plan.', sub_ok_h: 'You are subscribed', sub_ok_p: 'Your 10 million tokens are ready to use. Your plan renews on {date}.',
     pw_title: 'Your free trial has ended', pw_body: 'Subscribe for $25 per month to keep creating and updating projects. You can still view your existing projects.', pw_later: 'View only for now',
-    bl_title: 'Billing and plan', bl_plan: 'Plan', bl_trial: 'Free trial', bl_active: 'Active', bl_ended: 'Ended', bl_days_left: 'Days left',
+    bl_plan: 'Plan', bl_trial: 'Free trial', bl_active: 'Active', bl_ended: 'Ended', bl_days_left: 'Days left',
     bl_started: 'Started {date}', bl_ends: 'Ends on {date}', bl_renews: 'Renews on {date}', bl_ended_on: 'Ended on {date}', bl_price: '$25 per month', bl_includes: 'Includes 10 million tokens each month',
     bl_tokens: 'Token usage', bl_used: 'used', bl_remaining: '{n} remaining', bl_reset: 'Resets on {date}', bl_uses_h: 'What uses tokens',
     bl_u1: 'Reading and analyzing documents', bl_u2: 'Writing reports and updates', bl_u3: 'Answering project messages', bl_u4: 'Syncing Jira and email',
     bl_daily: 'Usage by day', bl_day: 'Day', bl_tokens_col: 'Tokens', bl_daily_empty: 'No usage yet. Tokens appear here when the AI works on your projects.',
     bl_inv: 'Invoices', bl_inv_empty: 'No invoices yet. Your first invoice appears after you subscribe.', bl_inv_no: 'Invoice', bl_inv_date: 'Date', bl_inv_amt: 'Amount', bl_paid: 'Paid',
     bl_auto: 'Renew automatically', bl_auto_off: 'Renewal turned off. Your plan stays active until {date}.', bl_auto_on: 'Automatic renewal is on.', bl_undo: 'Undo', bl_more: 'Show more', bl_less: 'Show less',
-    bl_demo_h: 'Demo controls', bl_demo_p: 'Preview each state of the plan bar. These controls are not part of the live product.', bl_demo_days: 'Days left', bl_demo_tokens: 'Tokens used', bl_demo_reset: 'Start a new trial', bl_sub_cta: 'Subscribe now', bl_acc_view: 'View billing',
+    bl_demo_h: 'Demo controls', bl_demo_p: 'Preview each state of the plan bar. These controls are not part of the live product.', bl_demo_days: 'Days left', bl_demo_tokens: 'Tokens used', bl_demo_reset: 'Start a new trial', bl_sub_cta: 'Subscribe now',
   });
   Object.assign(PM.I18N.ar, {
-    nav_billing: 'الفوترة والباقة', nav_org: 'المؤسسة', u_m: ' م', u_k: ' ألف',
+    nav_org: 'المؤسسة', u_m: ' م', u_k: ' ألف',
     ob_title: 'إعداد حسابك', ob_s_welcome: 'مرحبا', ob_s_details: 'بياناتك', ob_s_tools: 'ربط الأدوات',
     ob_welcome_h: 'مرحبا بك في نظام إدارة المشاريع', ob_welcome_p: 'ثلاث خطوات سريعة وتصبح جاهزا لإدارة أول مشروع. تستغرق نحو دقيقتين.',
     ob_trial_h: '15 يوما مجانا', ob_trial_p: 'تشمل التجربة المنتج كاملا و10 ملايين رمز. لا حاجة إلى بطاقة للبدء.',
@@ -68,7 +68,7 @@
     ob_details_h: 'بياناتك', ob_details_p: 'يظهر اسمك في التقارير والتعليقات. نستخدم رقم جوالك لتنبيهات الحساب.',
     ob_name: 'الاسم الكامل', ob_email: 'البريد الإلكتروني', ob_email_hint: 'هذا بريد تسجيل الدخول ولا يمكن تغييره من هنا.', ob_mobile: 'رقم الجوال', ob_country: 'رمز الدولة', ob_mobile_hint: 'أرقام فقط، مثل 50 123 4567.',
     ob_err_name: 'أدخل اسمك الكامل.', ob_err_phone: 'أدخل رقم جوال صحيحا من 7 إلى 12 رقما.', ob_err_phone2: 'أدخل رقم جوالك مع رمز الدولة، مثل ‎+971501234567.',
-    ob_tools_h: 'ربط أدواتك', ob_tools_p: 'يجلب Jira تحديثات المهام ويجلب بريدك الرسائل الخاصة بمشاريعك. الربط اختياري الآن ويمكنك إجراؤه لاحقا من إعدادات الحساب.', ob_tools_hint: 'يمكنك الربط أو قطع الاتصال في أي وقت.',
+    ob_tools_h: 'ربط أدواتك', ob_tools_p: 'يجلب Jira تحديثات المهام ويجلب بريدك الرسائل الخاصة بمشاريعك. الربط اختياري الآن ويمكنك إجراؤه لاحقا من الإعدادات.', ob_tools_hint: 'يمكنك الربط أو قطع الاتصال في أي وقت.',
     ob_trial_note: 'ابدأ بتجربة مجانية لمدة 15 يوما. لا حاجة إلى بطاقة.',
     ob_ban_h: 'أكمل إعداد حسابك', ob_ban_p: 'اكتملت {done} من {total} خطوات.', ob_ban_go: 'متابعة الإعداد', ob_ban_hide: 'إخفاء',
     ob_c_details: 'الاسم ورقم الجوال', ob_c_jira: 'ربط Jira', ob_c_mail: 'ربط البريد الإلكتروني', ob_c_tour: 'الجولة التعريفية', ob_replay: 'إعادة الجولة', ob_guide: 'دليل الإعداد', ob_guide_hint: 'كل ما تحتاجه للبدء.', ob_done: 'تم', ob_open: 'فتح',
@@ -78,8 +78,8 @@
     tour_projects_t: 'المشاريع', tour_projects_b: 'افتح أي مشروع لمراجعة المستندات وتعديل الجدول وقراءة التحديثات وإنشاء التقارير. مرر المؤشر لرؤيتها كلها.',
     tour_calendar_t: 'التقويم', tour_calendar_b: 'تواريخ استحقاق كل المهام والدفعات في مشاريعك في مكان واحد.',
     tour_new_t: 'إنشاء مشروع', tour_new_b: 'سمّه وأرفق العقد أو العرض، ثم يجهز الذكاء الاصطناعي مسودة أولى لخطتك لتراجعها.',
-    tour_billing_t: 'الفوترة والباقة', tour_billing_b: 'تابع تجربتك واشترك مقابل 25 دولارا شهريا وراقب استهلاك الرموز.',
-    tour_account_t: 'إعدادات الحساب', tour_account_b: 'حدّث بياناتك واربط Jira والبريد الإلكتروني وأعد هذه الجولة في أي وقت.',
+
+    tour_account_t: 'الإعدادات', tour_account_b: 'حدّث بياناتك واربط Jira والبريد الإلكتروني وأعد هذه الجولة في أي وقت.',
     tour_prefs_t: 'اللغة والمظهر', tour_prefs_b: 'بدّل بين العربية والإنجليزية وبين الوضع الفاتح والداكن.',
     tour_end_t: 'أنت جاهز', tour_end_b: 'أنشئ أول مشروع، أو استكشف المشروع التجريبي أولا.', tour_create: 'إنشاء مشروع', tour_explore: 'استكشاف المشروع التجريبي',
     rb_label: 'الباقة واستهلاك الرموز', rb_trial: 'تنتهي التجربة المجانية بعد {days}', rb_sub: 'ينتهي الاشتراك بعد {days}', rb_trial_over: 'انتهت تجربتك المجانية', rb_sub_over: 'انتهى اشتراكك',
@@ -91,14 +91,14 @@
     sub_pay_note: 'تتم معالجة الدفع عبر صفحة دفع آمنة. لا يطلع نظام إدارة المشاريع على بيانات بطاقتك.', sub_demo: 'نسخة تجريبية فقط. لا يتم سحب أي مبلغ.', sub_pay: 'ادفع $25.00',
     sub_closed_h: 'يتم تفعيل الباقات عبر فريقنا', sub_closed_p: 'الدفع عبر الإنترنت غير متصل بعد. تواصل مع الدعم وسنفعّل باقتك.', sub_ok_h: 'تم اشتراكك', sub_ok_p: 'رموزك البالغة 10 ملايين جاهزة للاستخدام. تتجدد باقتك في {date}.',
     pw_title: 'انتهت تجربتك المجانية', pw_body: 'اشترك مقابل 25 دولارا شهريا لمتابعة إنشاء المشاريع وتحديثها. ما زال بإمكانك عرض مشاريعك الحالية.', pw_later: 'العرض فقط الآن',
-    bl_title: 'الفوترة والباقة', bl_plan: 'الباقة', bl_trial: 'تجربة مجانية', bl_active: 'نشطة', bl_ended: 'منتهية', bl_days_left: 'الأيام المتبقية',
+    bl_plan: 'الباقة', bl_trial: 'تجربة مجانية', bl_active: 'نشطة', bl_ended: 'منتهية', bl_days_left: 'الأيام المتبقية',
     bl_started: 'بدأت في {date}', bl_ends: 'تنتهي في {date}', bl_renews: 'تتجدد في {date}', bl_ended_on: 'انتهت في {date}', bl_price: '25 دولارا شهريا', bl_includes: 'تشمل 10 ملايين رمز كل شهر',
     bl_tokens: 'استهلاك الرموز', bl_used: 'مستهلك', bl_remaining: 'المتبقي {n}', bl_reset: 'تتجدد في {date}', bl_uses_h: 'ما الذي يستهلك الرموز',
     bl_u1: 'قراءة المستندات وتحليلها', bl_u2: 'كتابة التقارير والتحديثات', bl_u3: 'الإجابة عن رسائل المشاريع', bl_u4: 'مزامنة Jira والبريد الإلكتروني',
     bl_daily: 'الاستهلاك اليومي', bl_day: 'اليوم', bl_tokens_col: 'الرموز', bl_daily_empty: 'لا يوجد استهلاك بعد. تظهر الرموز هنا عندما يعمل الذكاء الاصطناعي على مشاريعك.',
     bl_inv: 'الفواتير', bl_inv_empty: 'لا توجد فواتير بعد. تظهر أول فاتورة بعد الاشتراك.', bl_inv_no: 'الفاتورة', bl_inv_date: 'التاريخ', bl_inv_amt: 'المبلغ', bl_paid: 'مدفوعة',
     bl_auto: 'التجديد التلقائي', bl_auto_off: 'تم إيقاف التجديد. تبقى باقتك نشطة حتى {date}.', bl_auto_on: 'التجديد التلقائي قيد التشغيل.', bl_undo: 'تراجع', bl_more: 'عرض المزيد', bl_less: 'عرض أقل',
-    bl_demo_h: 'عناصر التحكم التجريبية', bl_demo_p: 'استعرض كل حالة من حالات شريط الباقة. هذه العناصر ليست جزءا من المنتج الفعلي.', bl_demo_days: 'الأيام المتبقية', bl_demo_tokens: 'الرموز المستهلكة', bl_demo_reset: 'بدء تجربة جديدة', bl_sub_cta: 'اشترك الآن', bl_acc_view: 'عرض الفوترة',
+    bl_demo_h: 'عناصر التحكم التجريبية', bl_demo_p: 'استعرض كل حالة من حالات شريط الباقة. هذه العناصر ليست جزءا من المنتج الفعلي.', bl_demo_days: 'الأيام المتبقية', bl_demo_tokens: 'الرموز المستهلكة', bl_demo_reset: 'بدء تجربة جديدة', bl_sub_cta: 'اشترك الآن',
   });
 
   // ---------- stored state ----------
@@ -178,7 +178,7 @@
     }
     const label = i.expired ? t(i.paid ? 'rb_sub_over' : 'rb_trial_over') : t(i.paid ? 'rb_sub' : 'rb_trial', { days: dayText(i.days) });
     const ic = i.tone === 'bad' || i.tone === 'warn' ? 'alert' : i.paid ? 'check' : 'spark';
-    const cta = i.paid && !i.expired ? `<a class="btn sm" href="#/billing">${t('rb_manage')}</a>` : `<button type="button" class="btn sm primary" data-subscribe><span class="rb-long">${t('rb_subscribe')}</span><span class="rb-short">${t('rb_subscribe_short')}</span></button>`;
+    const cta = i.paid && !i.expired ? `<a class="btn sm" href="#/settings/billing">${t('rb_manage')}</a>` : `<button type="button" class="btn sm primary" data-subscribe><span class="rb-long">${t('rb_subscribe')}</span><span class="rb-short">${t('rb_subscribe_short')}</span></button>`;
     const used = i.out ? t('rb_out') : t('rb_tokens_of', { used: tok(B.tokens), limit: tok(LIMIT) });
     const tip = t('rb_tokens_tip', { limit: tok(LIMIT) });
     const tone = i.pct >= 100 ? 'bad' : i.pct >= 80 ? 'warn' : '';
@@ -310,14 +310,12 @@
     $('[data-ob=next]', b).onclick = nextStep;
     $('[data-ob=hide]', b).onclick = () => { O.hide = true; saveO(); b.remove(); };
   }
-  function accountCards() {
-    const i = info();
-    const chip = i.expired ? `<span class="chip red">${t('bl_ended')}</span>` : i.paid ? `<span class="chip green">${icon('check')}${t('bl_active')}</span>` : `<span class="chip blue">${t('bl_trial')}</span>`;
+  // the setup guide, shown in Help and support
+  function guideCard() {
     const rows = items().map((x) => `<div class="conn-row"><div class="avatar conn-ic">${icon(x.done ? 'check' : 'list')}</div><div class="grow"><div class="conn-name">${x.label}</div></div>${x.done ? `<span class="chip green">${icon('check')}${t('ob_done')}</span>` : `<button type="button" class="btn sm" data-guide="${x.k}">${t('ob_open')}</button>`}</div>`).join('');
-    return `<div class="card mt"><div class="card-head"><h3>${t('nav_billing')}</h3></div><div class="row wrap">${i.paid || i.expired ? chip : ''}<span>${esc(i.expired ? t(i.paid ? 'rb_sub_over' : 'rb_trial_over') : t(i.paid ? 'rb_sub' : 'rb_trial', { days: dayText(i.days) }))}</span><span class="muted small">${t('rb_tokens')}: ${esc(t('rb_tokens_of', { used: tok(B.tokens), limit: tok(LIMIT) }))}</span><span class="grow"></span><a class="btn sm" href="#/billing">${t('bl_acc_view')}</a></div></div>
-      <div class="card mt"><div class="card-head"><h3>${t('ob_guide')}</h3><button type="button" class="btn sm" id="obReplay">${t('ob_replay')}</button></div><div class="small muted mb">${t('ob_guide_hint')}</div><div class="conn-list" id="obGuide">${rows}</div></div>`;
+    return `<div class="card mt"><div class="card-head"><h3>${t('ob_guide')}</h3><button type="button" class="btn sm" id="obReplay">${t('ob_replay')}</button></div><div class="small muted mb">${t('ob_guide_hint')}</div><div class="conn-list" id="obGuide">${rows}</div></div>`;
   }
-  function bindAccount(root) {
+  function bindGuide(root) {
     const r = $('#obReplay', root); if (r) r.onclick = () => tour();
     $$('[data-guide]', root).forEach((b) => (b.onclick = () => {
       const k = b.dataset.guide;
@@ -390,8 +388,7 @@
     { sel: '#navFly > a', k: 'projects', side: true },
     { sel: '.nav > a[href="#/calendar"]', k: 'calendar', side: true },
     { sel: '#newProj', k: 'new' },
-    { sel: '.nav > a[href="#/billing"]', k: 'billing', side: true },
-    { sel: '.user-chip', k: 'account', side: true },
+    { sel: '#navSettings', k: 'account', side: true },
     { sel: '.side-prefs', k: 'prefs', side: true },
   ];
   let tourEl = null;
@@ -457,11 +454,8 @@
   }
 
   // ---------- billing page ----------
-  PM.views.billing = async function () {
-    await PM.loadProjects();
-    PM.shell('billing', '<div class="page" id="billingPage"></div>');
-    redraw = draw; draw();
-  };
+  // drawn into the Plan and billing section of Settings
+  const mount = async () => { redraw = draw; draw(); };
   const expand = { use: false, inv: false };
   function draw() {
     const host = $('#billingPage'); if (!host) return;
@@ -475,7 +469,7 @@
     const maxUse = Math.max(1, ...useRows.map((r) => r[1]));
     const invRows = expand.inv ? B.invoices : B.invoices.slice(0, 5);
     const toggle = (k, n) => (n > 5 ? `<button type="button" class="btn ghost sm mt" data-more="${k}">${t(expand[k] ? 'bl_less' : 'bl_more')}</button>` : '');
-    host.innerHTML = `<div class="page-head"><h1>${t('bl_title')}</h1>${i.paid && !i.expired ? '' : `<button type="button" class="btn primary" data-subscribe>${icon('coin')}${t('bl_sub_cta')}</button>`}</div>
+    host.innerHTML = `${PM.settings.head(t('st_billing'), t('st_billing_p'), i.paid && !i.expired ? '' : `<button type="button" class="btn primary" data-subscribe>${icon('coin')}${t('bl_sub_cta')}</button>`)}
       <div class="bl-grid">
         <section class="card"><div class="card-head"><h3>${t('bl_plan')}</h3>${chip}</div>
           <div class="bl-metric" id="blDays">${num(i.days)}</div><div class="small muted">${t('bl_days_left')}</div>
@@ -518,6 +512,6 @@
   function reset() { ['pm_billing', 'pm_onboard'].forEach((k) => { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); }
 
   setTimeout(syncServer, 0);
-  PM.billing = { ribbon, bind: bindRibbon, refresh, subscribe, info, sync: syncServer };
-  PM.onboard = { gate, wizard, tour, banner, bind, accountCards, bindAccount, validatePhone, reset };
+  PM.billing = { mount, ribbon, bind: bindRibbon, refresh, subscribe, info, sync: syncServer };
+  PM.onboard = { gate, wizard, tour, banner, bind, guideCard, bindGuide, validatePhone, reset };
 })();

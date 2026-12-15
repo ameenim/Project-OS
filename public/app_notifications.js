@@ -59,7 +59,7 @@
     return t('nc_trial', { d: dd(e.days || 0) });
   }
   const titleOf = (x) => (x.kind === 'plan' ? t('nc_plan') : x.project);
-  const linkOf = (x) => (x.kind === 'plan' ? '#/billing' : x.kind === 'late_tasks' ? `#/p/${x.project_id}/schedule` : `#/p/${x.project_id}`);
+  const linkOf = (x) => (x.kind === 'plan' ? '#/settings/billing' : x.kind === 'late_tasks' ? `#/p/${x.project_id}/schedule` : `#/p/${x.project_id}`);
   const warn = (x) => x.kind !== 'plan' || ['trial_over', 'ended', 'tokens100', 'tokens80', 'trial_3', 'paid_3'].includes(x.sig);
 
   // ---------- data ----------
@@ -174,7 +174,7 @@
     if (x.kind === 'plan') {
       let pct = null; try { pct = PM.billing && PM.billing.info ? Math.min(100, Math.round(PM.billing.info().pct)) : null; } catch (e) { pct = null; }
       const meter = pct == null ? '' : `<div class="nc-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(t('nc_tokens'))}"><i style="width:${pct}%"></i></div><span class="small muted">${esc(t('nc_tokens'))}: ${pct}%</span>`;
-      return `${head}<div class="ib-body"><p class="muted" style="margin-top:0">${esc(t('nc_plan_sub'))}</p>${meter}<div class="ib-plan-acts"><a class="btn primary" href="#/billing">${icon('coin')}${esc(t('nc_billing'))}</a></div></div>`;
+      return `${head}<div class="ib-body"><p class="muted" style="margin-top:0">${esc(t('nc_plan_sub'))}</p>${meter}<div class="ib-plan-acts"><a class="btn primary" href="#/settings/billing">${icon('coin')}${esc(t('nc_billing'))}</a></div></div>`;
     }
     let body;
     if (E.state === 'loading' && !E.data) body = `<div class="ib-skel" role="status" aria-label="${esc(t('nc_loading'))}"><i></i><i></i><i></i></div>`;

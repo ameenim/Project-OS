@@ -9,14 +9,14 @@
   var X = ar ? {
     verifyH: 'تأكيد بريدك الإلكتروني', verifySub: 'اضغط الزر لتأكيد هذا العنوان.', verifyBtn: 'تأكيد', verifyOk: 'تم تأكيد بريدك الإلكتروني. يمكنك إغلاق هذه الصفحة.',
     prefH: 'تفضيلات البريد الإلكتروني', prefSub: 'اختر الرسائل التي تصلك. رسائل الأمان والمشاركة تصل دائما.', master: 'كل الرسائل الاختيارية', saved: 'تم الحفظ.', on: 'مفعل', off: 'متوقف', instant: 'فوري', daily: 'يومي', weekly: 'أسبوعي',
-    unH: 'إيقاف هذا النوع من الرسائل', unSub: 'لن تصلك رسائل من هذا النوع بعد الآن. يمكنك تغيير ذلك من إعدادات الحساب.', unBtn: 'إيقاف', unOk: 'تم الإيقاف.',
+    unH: 'إيقاف هذا النوع من الرسائل', unSub: 'لن تصلك رسائل من هذا النوع بعد الآن. يمكنك تغيير ذلك من الإعدادات.', unBtn: 'إيقاف', unOk: 'تم الإيقاف.',
     stopH: 'إيقاف رسائل هذا المرسل', stopSub: 'لن تصلك رسائل مشاركة من هذا المرسل.', stopBtn: 'إيقاف الرسائل', stopOk: 'تم. لن تصلك رسائل أخرى من هذا المرسل.',
     repH: 'الإبلاغ عن هذا البريد', repSub: 'سنغلق الرابط ونمنع المزيد من الرسائل إلى عنوانك ونراجع المرسل.', repBtn: 'إبلاغ', repOk: 'شكرا لك. تم إغلاق الرابط.',
     bad: 'هذا الرابط غير صالح أو انتهت صلاحيته.', wait: 'لحظة'
   } : {
     verifyH: 'Confirm your email', verifySub: 'Press the button to confirm this address.', verifyBtn: 'Confirm', verifyOk: 'Your email is confirmed. You can close this page.',
     prefH: 'Email preferences', prefSub: 'Choose which emails you get. Security and sharing emails always arrive.', master: 'All optional emails', saved: 'Saved.', on: 'On', off: 'Off', instant: 'Instant', daily: 'Daily', weekly: 'Weekly',
-    unH: 'Stop this kind of email', unSub: 'You will no longer get this kind of email. You can change this later in Account settings.', unBtn: 'Stop these emails', unOk: 'Done. These emails are turned off.',
+    unH: 'Stop this kind of email', unSub: 'You will no longer get this kind of email. You can change this later in Settings.', unBtn: 'Stop these emails', unOk: 'Done. These emails are turned off.',
     stopH: 'Stop emails from this sender', stopSub: 'You will not get any more shared reports from this sender.', stopBtn: 'Stop emails', stopOk: 'Done. You will not get more emails from this sender.',
     repH: 'Report this email', repSub: 'We will close the link, stop further emails to your address and review the sender.', repBtn: 'Report', repOk: 'Thank you. The link is now closed.',
     bad: 'This link is not valid or has expired.', wait: 'One moment'

@@ -1,4 +1,4 @@
-/* Organization screens: Structure, People and Plan and governance. Loaded with app_org.js the first time one is opened.
+/* Organization screens: Structure, and the organization sections of Settings (People, Plan, AI and Security). Loaded with app_org.js the first time one is opened.
    Each screen reads what its role may see. The Admin manages people and the plan and sees counts only, a PMO Director and an
    Admin shape the structure, a Program Manager places projects inside their own program, everyone else reads. */
 (function () {
@@ -26,7 +26,7 @@
     os_change_people: 'Open People', os_programs_in: 'Programs', os_projects_in: 'Projects', os_none_inside: 'Nothing inside yet.',
     os_restricted: 'Your role manages the structure and does not read project numbers.', os_close_portfolio_confirm: 'Close this portfolio? Its programs and projects return to the organization level.',
     os_empty: 'No portfolios or programs yet. Add a program to start.', os_no_access: 'You have no role in an organization yet.', os_drop_here: 'Drop to place here', os_manager: 'Project Manager',
-    op_title: 'People', op_sub_admin: 'Invite people, change roles and hand projects over.', op_sub_read: 'Everyone in {org} and their roles. Only an Admin changes roles.',
+    op_sub_admin: 'Invite people, change roles and hand projects over.', op_sub_read: 'Everyone in {org} and their roles. Only an Admin changes roles.',
     op_members: 'Members', op_invited: 'Invited', op_handover: 'Waiting for handover', op_invite: 'Invite people', op_edit: 'Edit', op_save: 'Save', op_cancel: 'Cancel', op_role_saved: 'Role updated',
     op_col_name: 'Name', op_col_role: 'Role', op_col_scope: 'Scope', op_whole: 'Whole organization', op_you: 'You', op_none_invited: 'No pending invitations.',
     op_invite_title: 'Invite people', op_email: 'Email address', op_role: 'Role', op_program: 'Program', op_portfolio: 'Portfolio', op_send: 'Send invite', op_sent: 'Invitation sent',
@@ -34,7 +34,7 @@
     op_role_pmo_director_d: 'Sets up the structure and reads numbers across the organization.', op_role_program_manager_d: 'Runs one program and places its projects.',
     op_role_project_manager_d: 'Runs projects and works inside them.', op_role_viewer_d: 'Reads numbers across the organization or one portfolio and changes nothing.', op_role_auditor_d: 'Reads the audit trail only. Enterprise plan.',
     op_scope_program: 'Program {name}', op_scope_portfolio: 'Portfolio view', op_handover_hint: 'Choose the Project Manager who takes each project.',
-    ol_title: 'Plan and governance', ol_sub: 'Seats, shared AI units, security and billing for {org}.', ol_tab_plan: 'Seats and AI units', ol_tab_security: 'Security and audit', ol_tab_billing: 'Billing history', ol_read_only: 'Only an Admin changes the plan.',
+    ol_tab_billing: 'Billing history', ol_read_only: 'Only an Admin changes the plan.',
   });
   Object.assign(PM.I18N.ar, {
     os_title: 'الهيكل', os_crumb: 'المؤسسة', os_sub_manage: 'محافظ وبرامج ومشاريع {org}. اختر صفا لرؤية تفاصيله.',
@@ -50,7 +50,7 @@
     os_change_people: 'فتح الأشخاص', os_programs_in: 'البرامج', os_projects_in: 'المشاريع', os_none_inside: 'لا شيء بداخلها بعد.',
     os_restricted: 'دورك يدير الهيكل ولا يطلع على أرقام المشاريع.', os_close_portfolio_confirm: 'هل تريد إغلاق هذه المحفظة؟ تعود برامجها ومشاريعها إلى مستوى المؤسسة.',
     os_empty: 'لا توجد محافظ أو برامج بعد. أضف برنامجا للبدء.', os_no_access: 'ليس لك دور في مؤسسة بعد.', os_drop_here: 'أفلت هنا للوضع', os_manager: 'مدير المشروع',
-    op_title: 'الأشخاص', op_sub_admin: 'ادعُ الأشخاص وغيّر الأدوار وسلّم المشاريع.', op_sub_read: 'كل من في {org} وأدوارهم. المدير وحده يغيّر الأدوار.',
+    op_sub_admin: 'ادعُ الأشخاص وغيّر الأدوار وسلّم المشاريع.', op_sub_read: 'كل من في {org} وأدوارهم. المدير وحده يغيّر الأدوار.',
     op_members: 'الأعضاء', op_invited: 'المدعوون', op_handover: 'بانتظار التسليم', op_invite: 'دعوة أشخاص', op_edit: 'تعديل', op_save: 'حفظ', op_cancel: 'إلغاء', op_role_saved: 'تم تحديث الدور',
     op_col_name: 'الاسم', op_col_role: 'الدور', op_col_scope: 'النطاق', op_whole: 'المؤسسة كاملة', op_you: 'أنت', op_none_invited: 'لا توجد دعوات معلقة.',
     op_invite_title: 'دعوة أشخاص', op_email: 'البريد الإلكتروني', op_role: 'الدور', op_program: 'البرنامج', op_portfolio: 'المحفظة', op_send: 'إرسال الدعوة', op_sent: 'تم إرسال الدعوة',
@@ -58,16 +58,16 @@
     op_role_pmo_director_d: 'يجهّز الهيكل ويطلع على الأرقام في كل المؤسسة.', op_role_program_manager_d: 'يدير برنامجا واحدا ويضع مشاريعه.',
     op_role_project_manager_d: 'يدير المشاريع ويعمل داخلها.', op_role_viewer_d: 'يطلع على الأرقام في المؤسسة أو في محفظة واحدة ولا يغيّر شيئا.', op_role_auditor_d: 'يقرأ سجل التدقيق فقط. خطة المؤسسات.',
     op_scope_program: 'البرنامج {name}', op_scope_portfolio: 'عرض محفظة', op_handover_hint: 'اختر مدير المشروع الذي يتسلم كل مشروع.',
-    ol_title: 'الخطة والحوكمة', ol_sub: 'المقاعد ووحدات الذكاء الاصطناعي المشتركة والأمان والفوترة لـ {org}.', ol_tab_plan: 'المقاعد ووحدات الذكاء الاصطناعي', ol_tab_security: 'الأمان والتدقيق', ol_tab_billing: 'سجل الفوترة', ol_read_only: 'المدير وحده يغيّر الخطة.',
+    ol_tab_billing: 'سجل الفوترة', ol_read_only: 'المدير وحده يغيّر الخطة.',
   });
 
   const ROLE_ORDER = ['admin', 'pmo_director', 'program_manager', 'project_manager', 'viewer', 'auditor'];
   const roleName = (r) => t('org_role_' + r);
   const money = (c) => (Math.abs(c) / 100).toFixed(2);
   const pl = (n, k) => t(n === 1 ? k + '_1' : k, { n });
-  const loading = () => { $c().innerHTML = `<div class="page org-page"><div class="card">${PM.skeleton ? PM.skeleton.list(4) : ''}</div></div>`; };
+  const loading = (el) => { const x = `<div class="card">${PM.skeleton ? PM.skeleton.list(4) : ''}</div>`; if (el) el.innerHTML = x; else $c().innerHTML = `<div class="page org-page">${x}</div>`; };
   const head = (crumb, title, sub, actions) => `<div class="page-head"><div class="grow"><div class="small muted">${esc(t('os_crumb'))} / ${esc(crumb)}</div><h1>${esc(title)}</h1><p class="muted">${esc(sub || '')}</p></div>${actions ? `<div class="row wrap">${actions}</div>` : ''}</div>`;
-  const failPage = (e) => { $c().innerHTML = `<div class="page org-page"><div class="card empty">${esc(e.message)}</div></div>`; };
+  const failPage = (e, el) => { const x = `<div class="card empty">${esc(e.message)}</div>`; if (el) el.innerHTML = x; else $c().innerHTML = `<div class="page org-page">${x}</div>`; };
 
   // A side panel for one thing at a time. It closes on Escape, on a click outside and returns focus to what opened it.
   let panel = null;
@@ -231,7 +231,7 @@
         const ps = d.projects.filter((p) => p.program_id === id);
         openPanel(g.name, t('os_kind_program'), `${rename(g.name)}
           ${manage ? `<label class="f">${esc(t('os_in_portfolio'))}<select data-pf><option value="">${esc(t('os_no_portfolio'))}</option>${d.portfolios.map((f) => `<option value="${f.id}" ${g.portfolio_id === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>` : stat(t('os_in_portfolio'), esc((d.portfolios.find((f) => f.id === g.portfolio_id) || {}).name || t('os_no_portfolio')))}
-          ${stat(t('os_lead'), esc(g.managers.map((m) => m.name).join(', ') || t('os_no_owner')))}${o.roles.includes('admin') ? `<p class="small muted">${esc(t('os_lead_hint'))} <a href="#/organization/${wid}/people">${esc(t('os_change_people'))}</a></p>` : ''}
+          ${stat(t('os_lead'), esc(g.managers.map((m) => m.name).join(', ') || t('os_no_owner')))}${o.roles.includes('admin') ? `<p class="small muted">${esc(t('os_lead_hint'))} <a href="#/settings/org/${wid}/people">${esc(t('os_change_people'))}</a></p>` : ''}
           ${stat(t('os_projects_in'), ps.length)}${ps.length ? `<div class="os-list">${ps.map((p) => `<button class="os-li" type="button" data-go="p${p.id}"><b>${esc(p.name)}</b><span class="small muted">${esc(p.manager || t('os_no_owner'))}</span></button>`).join('')}</div>` : `<p class="muted small">${esc(t('os_none_inside'))}</p>`}
           <div class="row wrap os-actions">${g.numbers ? `<a class="btn" href="#/organization/${wid}/program/${id}">${esc(t('os_open_numbers'))}</a>` : ''}${manage ? `<button class="btn danger" type="button" data-close-node>${esc(t('org_close_program'))}</button>` : ''}</div>`, (pn) => nodeBind(pn, kind, id));
       } else {
@@ -264,15 +264,15 @@
 
   // ---------------------------------------------------------------- People
   async function people(wid, tab) {
-    PM.shell('org_people', '');
-    loading();
+    const el = PM.settings.frame('org-people', wid);
+    loading(el);
     let o, mb, d, queue = [];
     const me = S.user && S.user.id;
     const load = async () => {
       [o, mb, d] = await Promise.all([api('GET', `/api/orgs/${wid}`), api('GET', `/api/orgs/${wid}/members`), api('GET', `/api/orgs/${wid}/structure`)]);
       queue = o.roles.some((r) => ['admin', 'pmo_director', 'program_manager'].includes(r)) ? (await api('GET', `/api/orgs/${wid}/handovers`)).handovers : [];
     };
-    try { await load(); } catch (e) { return failPage(e); }
+    try { await load(); } catch (e) { return failPage(e, el); }
     let cur = tab || 'members', editing = null;
     const primary = (x) => ROLE_ORDER.find((r) => x.roles.includes(r));
     const programOf = (uid) => (d.programs.find((g) => g.managers.some((m) => m.user_id === uid)) || {}).name;
@@ -294,16 +294,16 @@
       if (cur === 'members') body = `<div class="table-wrap"><table class="os-people"><thead><tr><th>${esc(t('op_col_name'))}</th><th>${esc(t('op_col_role'))}</th><th>${esc(t('op_col_scope'))}</th><th></th></tr></thead><tbody>${mb.members.map(member).join('')}</tbody></table></div>`;
       else if (cur === 'invited') body = mb.invites.length ? mb.invites.map((i) => `<div class="row"><div class="grow"><b>${esc(i.email)}</b><div class="small muted">${esc(roleName(i.role))}</div></div><button class="btn sm" type="button" data-rv="${i.id}">${esc(t('org_revoke'))}</button></div>`).join('') : `<div class="empty"><p>${esc(t('op_none_invited'))}</p></div>`;
       else body = `${queue.length ? `<p class="small muted">${esc(t('op_handover_hint'))}</p>` : ''}${queue.length ? queue.map((h) => `<div class="row wrap"><div class="grow"><b>${esc(h.project_name || '')}</b><div class="small muted">${esc(t('org_from', { name: h.from_name || '' }))}</div></div><select data-to="${h.id}" aria-label="${esc(t('gf_manager'))}">${mb.members.filter((x) => x.roles.includes('project_manager')).map((x) => `<option value="${x.user_id}">${esc(x.name)}</option>`).join('')}</select><button class="btn primary sm" type="button" data-ho="${h.id}">${esc(t('org_hand'))}</button></div>`).join('') : `<div class="empty"><p>${esc(t('org_queue_empty'))}</p></div>`}`;
-      $c().innerHTML = `<div class="page org-page">${head(t('op_title'), t('op_title'), admin ? t('op_sub_admin') : t('op_sub_read', { org: o.name }), admin ? `<button class="btn primary" type="button" id="opInvite">${icon('plus')}${esc(t('op_invite'))}</button>` : '')}
+      el.innerHTML = `<div class="org-page">${PM.settings.head(t('st_people'), admin ? t('op_sub_admin') : t('op_sub_read', { org: o.name }), admin ? `<button class="btn primary" type="button" id="opInvite">${icon('plus')}${esc(t('op_invite'))}</button>` : '')}
         <div class="card"><div class="tabs" role="tablist">${tabs.map(([k, l, n, alert]) => `<a class="tab ${cur === k ? 'active' : ''}" role="tab" aria-selected="${cur === k}" href="#" data-tab="${k}">${esc(l)} <span class="chip ${alert ? 'amber' : ''}">${n}</span></a>`).join('')}</div>${body}</div></div>`;
       bind();
     };
     const go = async (fn, msg) => { try { await fn(); await load(); editing = null; paint(); PM.orgBadge.refresh(true); if (msg) PM.toast(msg, 'ok'); } catch (e) { fail(e); } };
     function bind() {
-      const root = $c();
+      const root = el;
       $$('[data-tab]', root).forEach((a) => { a.onclick = (e) => { e.preventDefault(); cur = a.dataset.tab; editing = null; paint(); }; });
       if ($('#opInvite', root)) $('#opInvite', root).onclick = invitePanel;
-      $$('[data-edit]', root).forEach((b) => { b.onclick = () => { editing = Number(b.dataset.edit); paint(); const s = $('[data-role]'); if (s) s.focus(); }; });
+      $$('[data-edit]', root).forEach((b) => { b.onclick = () => { editing = Number(b.dataset.edit); paint(); const s = $('[data-role]', el); if (s) s.focus(); }; });
       const cancel = $('[data-cancel]', root); if (cancel) cancel.onclick = () => { editing = null; paint(); };
       const rs = $('[data-role]', root);
       if (rs) rs.onchange = () => { const pg = $('[data-prog]', root); if (pg) pg.hidden = rs.value !== 'program_manager'; if (rs.value === 'program_manager' && !pg) { PM.toast(t('op_need_program'), 'err'); rs.value = 'project_manager'; } };
@@ -333,52 +333,83 @@
     paint();
   }
 
-  // ---------------------------------------------------------------- Plan and governance
-  async function plan(wid, tab) {
-    PM.shell('org_plan', '');
-    loading();
-    let o;
-    try { o = await api('GET', `/api/orgs/${wid}`); } catch (e) { return failPage(e); }
-    const admin = o.roles.includes('admin'), ent = o.plan === 'enterprise', canAudit = o.roles.some((r) => ['admin', 'auditor'].includes(r));
-    const tabs = [...(o.seats != null || o.pool ? [['plan', t('ol_tab_plan')]] : []), ...(canAudit ? [['security', t('ol_tab_security')]] : []), ...(admin && o.events && o.events.length ? [['billing', t('ol_tab_billing')]] : [])];
-    let cur = tabs.some((x) => x[0] === tab) ? tab : (tabs[0] || [])[0];
-    const label = (a) => { const x = String(a).replace(/[._]/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); };
-    let audit = [], ai = null, scim = null;
-    if (ent && canAudit) { try { audit = (await api('GET', `/api/orgs/${wid}/audit?limit=50`)).events; ai = await api('GET', `/api/orgs/${wid}/ai-policy`); } catch (e) { audit = []; } }
-    if (ent && admin) { try { scim = await api('GET', `/api/orgs/${wid}/scim-token`); } catch (e) { scim = null; } }
+  // ---------------------------------------------------------------- Plan, AI and security
+  // Three sections of Settings. Each one reads the organization first, so it shows what the role of the person allows.
+  const num = (id, key, val, label) => `<input id="${id}" type="number" min="${key === 'seats' ? 1 : 0}" step="1" data-f="${key}" value="${esc(val)}" aria-label="${esc(label)}">`;
+  async function section(key, wid, draw) {
+    const el = PM.settings.frame('org-' + key, wid);
+    loading(el);
+    try { await draw(el, await api('GET', `/api/orgs/${wid}`)); } catch (e) { failPage(e, el); }
+  }
+  const { head: sHead, row: sRow, sw } = PM.settings;
 
-    const planBody = () => {
+  const plan = (wid) => section('plan', wid, (el, first) => {
+    const paint = (o) => {
+      const admin = o.roles.includes('admin');
       const pct = o.pool && o.pool.total ? Math.min(100, Math.round((o.pool.used / o.pool.total) * 100)) : 0;
-      const seats = o.seats != null ? `<div class="card"><div class="card-head"><h3>${esc(t('org_seats'))}</h3></div><p>${esc(t('org_seats_used', { used: o.seats_used, total: o.seats }))}</p>${admin ? `<div class="row wrap"><input id="stN" type="number" min="1" value="${o.seats}" aria-label="${esc(t('org_seats'))}"><button class="btn" type="button" id="stS">${esc(t('org_set_seats'))}</button></div>` : ''}</div>` : '';
+      const seats = o.seats != null ? `<div class="card set-card" id="plSeats"><h3>${esc(t('org_seats'))}</h3>${sRow(t('org_seats_used', { used: o.seats_used, total: o.seats }), '', admin ? num('stN', 'seats', o.seats, t('org_seats')) : '')}${admin ? PM.guard.bar('stS') : ''}</div>` : '';
       const by = admin && o.by_member && o.by_member.length ? `<h4>${esc(t('org_by_member'))}</h4>${o.by_member.map((x) => `<div class="row"><div class="grow">${esc(x.name || '')}</div><span>${Math.round(x.units)}</span></div>`).join('')}` : '';
-      const ov = admin && o.pool ? `<h4>${esc(t('org_overage'))}</h4><div class="row wrap"><select id="ovP" aria-label="${esc(t('org_overage'))}"><option value="stop" ${o.pool.policy === 'stop' ? 'selected' : ''}>${esc(t('org_stop'))}</option><option value="capped" ${o.pool.policy === 'capped' ? 'selected' : ''}>${esc(t('org_capped'))}</option></select><input id="ovC" type="number" min="0" value="${o.pool.overage_cap}" aria-label="${esc(t('org_cap'))}" placeholder="${esc(t('org_cap'))}"><button class="btn" type="button" id="ovS">${esc(t('org_save'))}</button></div>` : '';
-      const pool = o.pool ? `<div class="card mt"><div class="card-head"><h3>${esc(t('org_pool'))}</h3></div><p>${esc(t('org_pool_used', { used: Math.round(o.pool.used), total: Math.round(o.pool.total) }))}</p><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${by}${ov}</div>` : '';
-      return `${seats}${pool}${admin ? '' : `<p class="small muted mt">${esc(t('ol_read_only'))}</p>`}`;
+      const ov = admin && o.pool ? `<div id="plOver">${sRow(t('org_overage'), '', `<select id="ovP" data-f="policy" aria-label="${esc(t('org_overage'))}"><option value="stop" ${o.pool.policy === 'stop' ? 'selected' : ''}>${esc(t('org_stop'))}</option><option value="capped" ${o.pool.policy === 'capped' ? 'selected' : ''}>${esc(t('org_capped'))}</option></select>`)}<div id="ovCap" ${o.pool.policy === 'capped' ? '' : 'hidden'}>${sRow(t('org_cap'), '', num('ovC', 'cap', o.pool.overage_cap, t('org_cap')))}</div>${PM.guard.bar('ovS')}</div>` : '';
+      const pool = o.pool ? `<div class="card set-card"><h3>${esc(t('org_pool'))}</h3><p>${esc(t('org_pool_used', { used: Math.round(o.pool.used), total: Math.round(o.pool.total) }))}</p><div class="progress" role="progressbar" aria-label="${esc(t('org_pool'))}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${by}${ov}</div>` : '';
+      const bills = admin && o.events && o.events.length ? `<div class="card set-card"><h3>${esc(t('ol_tab_billing'))}</h3>${o.events.map((e) => `<div class="row small"><div class="grow">${esc(String(e.kind).replace('_', ' '))}</div><span>${Number(e.amount_cents) < 0 ? '-' : ''}${money(e.amount_cents)} ${esc(e.currency)}</span></div>`).join('')}</div>` : '';
+      el.innerHTML = `${sHead(t('st_plan'), t('st_plan_p'))}${seats}${pool}${bills}${admin ? '' : `<p class="small muted">${esc(t('ol_read_only'))}</p>`}`;
+      const saved = async (send, box) => { await send(); PM.toast(t('os_saved'), 'ok'); if (!PM.guard.unsaved().some((f) => f.root !== box)) { const n = await api('GET', `/api/orgs/${wid}`); if (el.isConnected) setTimeout(() => paint(n), 0); } return true; };
+      if ($('#plSeats', el) && admin) PM.guard.form($('#plSeats', el), (v) => saved(() => api('PUT', `/api/orgs/${wid}/seats`, { seats: Number(v.seats) }), $('#plSeats', el)));
+      if ($('#plOver', el)) {
+        const p = $('#ovP', el), fit = () => { $('#ovCap', el).hidden = p.value !== 'capped'; };
+        p.addEventListener('input', fit);
+        PM.guard.form($('#plOver', el), (v) => saved(() => api('PUT', `/api/orgs/${wid}/overage`, { policy: v.policy, cap_units: Number(v.cap) || 0 }), $('#plOver', el)));
+      }
     };
-    const securityBody = () => {
-      if (!ent) return `<div class="card"><p class="muted">${esc(t('org_enterprise_only'))}</p></div>`;
-      return `<div class="card">${ai && admin ? `<h4>${esc(t('org_ai_policy'))}</h4><div class="row wrap"><label class="row"><input type="checkbox" id="aiOn" ${ai.enabled ? 'checked' : ''}> ${esc(t('org_ai_on'))}</label><input id="aiCap" type="number" min="0" value="${ai.member_cap_units}" aria-label="${esc(t('org_member_cap'))}" placeholder="${esc(t('org_member_cap'))}"><button class="btn" type="button" id="aiSave">${esc(t('org_save'))}</button></div>` : ''}
-        ${scim ? `<h4>${esc(t('org_scim'))}</h4><p class="small muted">${esc(t('org_scim_hint'))}</p><p class="small"><code>${esc(location.origin)}/scim/v2</code></p><div class="row wrap"><span class="chip ${scim.active ? 'green' : ''}">${esc(scim.active ? t('org_scim_on') : t('org_scim_off'))}</span><button class="btn" type="button" id="scMake">${esc(scim.active ? t('org_scim_replace') : t('org_scim_make'))}</button>${scim.active ? `<button class="btn" type="button" id="scRev">${esc(t('org_scim_revoke'))}</button>` : ''}</div><div id="scOut"></div>` : ''}
-        <h4>${esc(t('org_audit'))}</h4><div class="row wrap"><button class="btn" type="button" id="auX">${esc(t('org_audit_export'))}</button></div>
-        ${audit.length ? `<div class="table-wrap"><table><thead><tr><th>${esc(t('org_col_time'))}</th><th>${esc(t('org_col_actor'))}</th><th>${esc(t('org_col_action'))}</th></tr></thead><tbody>${audit.map((e) => `<tr><td class="small nowrap">${esc(new Date(e.created_at).toLocaleString())}</td><td>${esc(e.actor || '')}</td><td>${esc(label(e.action))}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
-    };
-    const billingBody = () => `<div class="card">${o.events.map((e) => `<div class="row small"><div class="grow">${esc(String(e.kind).replace('_', ' '))}</div><span>${Number(e.amount_cents) < 0 ? '-' : ''}${money(e.amount_cents)} ${esc(e.currency)}</span></div>`).join('')}</div>`;
+    paint(first);
+  });
 
-    const paint = async () => {
-      const body = cur === 'plan' ? planBody() : cur === 'security' ? securityBody() : cur === 'billing' ? billingBody() : '';
-      $c().innerHTML = `<div class="page org-page">${head(t('ol_title'), t('ol_title'), t('ol_sub', { org: o.name }))}${tabs.length > 1 ? `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<a class="tab ${cur === k ? 'active' : ''}" role="tab" aria-selected="${cur === k}" href="#" data-tab="${k}">${esc(l)}</a>`).join('')}</div>` : ''}${body}</div>`;
-      const root = $c();
-      $$('[data-tab]', root).forEach((a) => { a.onclick = (e) => { e.preventDefault(); cur = a.dataset.tab; paint(); }; });
-      const go = async (fn) => { try { await fn(); o = await api('GET', `/api/orgs/${wid}`); if (ent && canAudit) { try { audit = (await api('GET', `/api/orgs/${wid}/audit?limit=50`)).events; ai = await api('GET', `/api/orgs/${wid}/ai-policy`); } catch (e) { /* keep the last copy */ } } if (ent && admin) { try { scim = await api('GET', `/api/orgs/${wid}/scim-token`); } catch (e) { scim = null; } } PM.toast(t('os_saved'), 'ok'); paint(); } catch (e) { fail(e); } };
-      if ($('#stS', root)) $('#stS', root).onclick = () => go(() => api('PUT', `/api/orgs/${wid}/seats`, { seats: Number($('#stN', root).value) }));
-      if ($('#ovS', root)) $('#ovS', root).onclick = () => go(() => api('PUT', `/api/orgs/${wid}/overage`, { policy: $('#ovP', root).value, cap_units: Number($('#ovC', root).value) }));
-      if ($('#aiSave', root)) $('#aiSave', root).onclick = () => go(() => api('PUT', `/api/orgs/${wid}/ai-policy`, { enabled: $('#aiOn', root).checked, member_cap_units: Number($('#aiCap', root).value) || 0 }));
-      if ($('#scMake', root)) $('#scMake', root).onclick = async () => { try { const r = await api('POST', `/api/orgs/${wid}/scim-token`); $('#scOut', root).innerHTML = `<p class="small">${esc(t('org_scim_once'))}</p><p><code style="user-select:all;word-break:break-all">${esc(r.token)}</code></p>`; } catch (e) { fail(e); } };
-      if ($('#scRev', root)) $('#scRev', root).onclick = () => go(() => api('DELETE', `/api/orgs/${wid}/scim-token`));
-      if ($('#auX', root)) $('#auX', root).onclick = async () => { try { const r = await api('GET', `/api/orgs/${wid}/audit/export`); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv' })); a.download = r.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { fail(e); } };
+  const ai = (wid) => section('ai', wid, async (el, o) => {
+    const admin = o.roles.includes('admin'), ent = o.plan === 'enterprise';
+    let p = admin && ent ? await api('GET', `/api/orgs/${wid}/ai-policy`) : null;
+    const policy = !admin ? '' : !p ? `<div class="card set-card"><h3>${esc(t('org_ai_policy'))}</h3><p class="muted">${esc(t('org_enterprise_only'))}</p></div>`
+      : `<div class="card set-card" id="aiCard"><h3>${esc(t('org_ai_policy'))}</h3>${sRow(t('org_ai_on'), '', sw('aiOn', t('org_ai_on'), p.enabled))}${sRow(t('st_cap'), t('st_cap_h'), num('aiCap', 'cap', p.member_cap_units, t('st_cap')))}${PM.guard.bar('aiSave')}</div>`;
+    el.innerHTML = `${sHead(t('st_ai'), t('st_ai_p'))}${policy}<div id="agOrg"><div class="card">${PM.skeleton.list(4)}</div></div>`;
+    const put = async (body) => { p = await api('PUT', `/api/orgs/${wid}/ai-policy`, { enabled: p.enabled, member_cap_units: p.member_cap_units, ...body }); PM.toast(t('os_saved'), 'ok'); return true; };
+    if (p) {
+      PM.guard.form($('#aiCard', el), (v) => put({ member_cap_units: Number(v.cap) || 0 }));
+      $('#aiOn', el).onchange = async (e) => {
+        const i = e.target, on = i.checked;
+        if (!on && !(await PM.confirmDlg({ title: t('st_ai_off_q'), message: esc(t('st_ai_off_p')), ok: t('st_turn_off'), danger: true }))) { i.checked = true; return; }
+        i.disabled = true;
+        try { await put({ enabled: on }); } catch (x) { i.checked = !on; fail(x); }
+        i.disabled = false;
+      };
+    }
+    const host = $('#agOrg', el);
+    try { await PM.agentRules.org(host, wid); } catch (e) { host.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+  });
+
+  const security = (wid) => section('security', wid, async (el, o) => {
+    const admin = o.roles.includes('admin'), top = sHead(t('st_org_security'), t('st_org_security_p'));
+    if (o.plan !== 'enterprise') { el.innerHTML = `${top}<div class="card"><p class="muted">${esc(t('org_enterprise_only'))}</p></div>`; return; }
+    const base = `/api/orgs/${wid}`, label = (a) => { const x = String(a).replace(/[._]/g, ' '); return x.charAt(0).toUpperCase() + x.slice(1); };
+    let events = [], scim = null, token = '';
+    const load = async () => {
+      const opt = (x) => x.catch(() => null); // one part that cannot be read does not hide the other
+      const [a, s] = await Promise.all([opt(api('GET', `${base}/audit?limit=50`)), admin ? opt(api('GET', `${base}/scim-token`)) : null]);
+      events = (a && a.events) || []; scim = s;
+    };
+    await load();
+    const paint = () => {
+      el.innerHTML = `${top}${scim ? `<div class="card set-card"><h3>${esc(t('org_scim'))}</h3><p class="small muted">${esc(t('org_scim_hint'))}</p>${sRow(t('st_scim_url'), '', `<code class="set-code">${esc(location.origin)}/scim/v2</code>`)}
+        ${sRow(t('st_scim_token'), '', `<span class="chip ${scim.active ? 'green' : ''}">${esc(scim.active ? t('org_scim_on') : t('org_scim_off'))}</span><button class="btn" type="button" id="scMake">${esc(scim.active ? t('org_scim_replace') : t('org_scim_make'))}</button>${scim.active ? `<button class="btn" type="button" id="scRev">${esc(t('org_scim_revoke'))}</button>` : ''}`)}
+        ${token ? `<div class="banner ok" role="status"><div><div class="small">${esc(t('org_scim_once'))}</div><code class="set-code">${esc(token)}</code></div></div>` : ''}</div>` : ''}
+        <div class="card set-card"><div class="card-head"><h3>${esc(t('org_audit'))}</h3><button class="btn sm" type="button" id="auX">${icon('dl')}${esc(t('org_audit_export'))}</button></div>
+        ${events.length ? `<div class="table-wrap"><table><thead><tr><th>${esc(t('org_col_time'))}</th><th>${esc(t('org_col_actor'))}</th><th>${esc(t('org_col_action'))}</th></tr></thead><tbody>${events.map((e) => `<tr><td class="small nowrap">${esc(new Date(e.created_at).toLocaleString())}</td><td>${esc(e.actor || '')}</td><td>${esc(label(e.action))}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">${esc(t('org_audit_empty'))}</p>`}</div>`;
+      const ask = (k, ok) => PM.confirmDlg({ title: t(`st_scim_${k}_q`), message: esc(t(`st_scim_${k}_p`)), ok, danger: true });
+      const done = async (send) => { try { const r = await send(); token = (r && r.token) || ''; await load(); if (el.isConnected) paint(); } catch (e) { fail(e); } };
+      if ($('#scMake', el)) $('#scMake', el).onclick = async () => { if (scim.active && !(await ask('rep', t('org_scim_replace')))) return; done(() => api('POST', `${base}/scim-token`)); };
+      if ($('#scRev', el)) $('#scRev', el).onclick = async () => { if (await ask('rev', t('org_scim_revoke'))) done(() => api('DELETE', `${base}/scim-token`)); };
+      $('#auX', el).onclick = () => PM.busy($('#auX', el), async () => { const r = await api('GET', `${base}/audit/export`); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv' })); a.download = r.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
     };
     paint();
-  }
+  });
 
-  PM.orgUi = { structure, people, plan };
+  PM.orgUi = { structure, people, plan, ai, security };
 })();

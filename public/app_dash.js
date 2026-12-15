@@ -14,7 +14,7 @@
 
   // Organization menu and the organization overview widget. These live here because the menu and the Dashboard load first.
   Object.assign(PM.I18N.en, {
-    nav_org_structure: 'Structure', nav_org_people: 'People', nav_org_plan: 'Plan and governance', nav_org_integrations: 'Integrations',
+    nav_org_structure: 'Structure',
     ow_title: 'Organization overview', ow_setup: 'Set up your organization', ow_setup_n: '{n} of 4 done',
     ow_s_team: 'Invite your team', ow_s_team_d: 'Invite a PMO Director, Program Managers and Project Managers.', ow_s_team_c: 'Invite people',
     ow_s_program: 'Create a program', ow_s_program_d: 'A program groups related projects under one lead.', ow_s_program_c: 'Add a program',
@@ -30,7 +30,7 @@
     ow_counts_only: 'Your role manages the structure and does not read project numbers.', ow_no_programs: 'No programs yet.', ow_n_projects: '{n} projects', ow_n_projects_1: '1 project', ow_no_lead: 'No Program Manager yet',
   });
   Object.assign(PM.I18N.ar, {
-    nav_org_structure: 'الهيكل', nav_org_people: 'الأشخاص', nav_org_plan: 'الخطة والحوكمة', nav_org_integrations: 'التكاملات',
+    nav_org_structure: 'الهيكل',
     ow_title: 'نظرة عامة على المؤسسة', ow_setup: 'جهّز مؤسستك', ow_setup_n: 'تم {n} من 4',
     ow_s_team: 'ادعُ فريقك', ow_s_team_d: 'ادعُ مدير مكتب المشاريع ومديري البرامج ومديري المشاريع.', ow_s_team_c: 'دعوة أشخاص',
     ow_s_program: 'أنشئ برنامجا', ow_s_program_d: 'يجمع البرنامج المشاريع المتقاربة تحت قيادة واحدة.', ow_s_program_c: 'إضافة برنامج',
@@ -355,9 +355,9 @@
         api('GET', `/api/orgs/${wid}/structure`).then((d) => {
           if (!body.isConnected) return;
           const A = d.attention, C = d.checklist, done = C ? Object.values(C).filter(Boolean).length : 4;
-          const base = `#/organization/${wid}`;
+          const base = `#/organization/${wid}`, people = `#/settings/org/${wid}/people`;
           const steps = C ? [
-            ['team', C.team, 'ow_s_team', `${base}/people`], ['program', C.program, 'ow_s_program', `${base}/structure`],
+            ['team', C.team, 'ow_s_team', people], ['program', C.program, 'ow_s_program', `${base}/structure`],
             ['place', C.placed, 'ow_s_place', `${base}/structure`], ['mgr', C.managers, 'ow_s_mgr', `${base}/structure`],
           ] : [];
           const setup = C && done < 4 ? `<section class="ow-setup"><div class="row wrap"><h3 class="grow">${esc(t('ow_setup'))}</h3><span class="chip blue">${esc(t('ow_setup_n', { n: done }))}</span></div>
@@ -365,7 +365,7 @@
             <div class="ow-steps">${steps.map(([k, ok, key, href]) => `<div class="ow-step ${ok ? 'done' : ''}"><div class="row"><span class="ow-ind" aria-hidden="true">${ok ? icon('check') : ''}</span><b>${esc(t(key))}</b></div><div class="small muted">${esc(t(key + '_d'))}</div>${ok ? '' : `<a class="btn sm primary" href="${href}">${esc(t(key + '_c'))}</a>`}</div>`).join('')}</div></section>` : '';
           const att = [
             [A.unplaced, 'ow_a_unplaced', 'ow_place', `${base}/structure`, 'amber'], [A.no_manager, 'ow_a_nomgr', 'ow_choose', `${base}/structure`, 'amber'],
-            [A.handovers, 'ow_a_handover', 'ow_handover', `${base}/people/handover`, 'red'], [A.red, 'ow_a_red', 'ow_review', `${base}/structure`, 'red'], [A.no_lead, 'ow_a_nolead', 'ow_choose', `${base}/people`, 'amber'],
+            [A.handovers, 'ow_a_handover', 'ow_handover', `${people}/handover`, 'red'], [A.red, 'ow_a_red', 'ow_review', `${base}/structure`, 'red'], [A.no_lead, 'ow_a_nolead', 'ow_choose', people, 'amber'],
           ].filter((x) => x[0] > 0);
           const tile = (l, v, tone) => `<div class="ow-tile ${tone || ''}"><div class="small muted">${esc(l)}</div><div class="ow-v">${v}</div></div>`;
           const tiles = `<div class="ow-tiles">${tile(t('ow_t_programs'), d.programs.length)}${tile(t('ow_t_projects'), d.projects.length)}${tile(t('ow_t_people'), d.members)}${tile(t('ow_t_attention'), A.total, A.total ? 'bad' : '')}</div>`;
