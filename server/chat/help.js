@@ -32,14 +32,14 @@ const TOPICS = [
     text: 'Payment milestones are items with an amount or a percent of the project value and a due date. Their state moves from pending to invoiced to paid. A pending payment past its due date counts as late. They are managed on the Logs tab and summarized on the Overview.' },
   { id: 'risks', title: 'Risks and the radar', screen: 'logs', keys: ['risk', 'risks', 'radar', 'probability', 'impact', 'mitigation'],
     text: 'Risks have a probability and an impact of Low, Medium or High, a mitigation and a state of open, mitigated, transferred or closed. They are managed on the Logs tab and shown on the risk radar of the overview and portfolio screens.' },
-  { id: 'connections', title: 'Connect Jira and Outlook', screen: 'account', keys: ['jira', 'outlook', 'connect', 'connection', 'microsoft', 'atlassian'],
-    text: 'Account settings has a Connect button for Jira and Outlook. It opens a step by step wizard: sign in, allow access, then a live check. Tokens are encrypted and never shown. The chat cannot connect or disconnect services. Do it from Account.' },
-  { id: 'backup_restore', title: 'Backup and restore', screen: 'account', keys: ['restore', 'import project', 'workspace backup', 'backup and restore'],
-    text: 'Account, Backup and restore exports every project you can edit. Projects, Import project reads either a project backup or a workspace backup. Imported projects get new ids and are added next to existing ones, never replacing them.' },
+  { id: 'connections', title: 'Connect Jira and Outlook', screen: 'account', to: '#/settings/connections', keys: ['jira', 'outlook', 'connect', 'connection', 'microsoft', 'atlassian'],
+    text: 'Settings, then Connections, has a Connect button for Jira and Outlook. It opens a step by step wizard: sign in, allow access, then a live check. Tokens are encrypted and never shown. The chat cannot connect or disconnect services. Do it from Settings, then Connections.' },
+  { id: 'backup_restore', title: 'Backup and restore', screen: 'account', to: '#/settings/data', keys: ['restore', 'import project', 'workspace backup', 'backup and restore'],
+    text: 'Settings, then Data and sharing, exports every project you can edit. Projects, Import project reads either a project backup or a workspace backup. Imported projects get new ids and are added next to existing ones, never replacing them.' },
   { id: 'calendar', title: 'Calendar', screen: 'calendar', keys: ['calendar', 'due dates', 'markers'],
     text: 'The Calendar shows one marker per task or payment on its due date. A red ring means overdue. Clicking a marker opens details on the same screen.' },
-  { id: 'language_theme', title: 'Language and theme', screen: 'account', keys: ['arabic', 'english', 'language', 'dark mode', 'theme', 'right to left'],
-    text: 'The platform works in English and Arabic with a right to left layout. Dark mode and language can be switched from the side menu or Account settings. The choice is saved to the account.' },
+  { id: 'language_theme', title: 'Language and theme', screen: 'account', to: '#/settings/preferences', keys: ['arabic', 'english', 'language', 'dark mode', 'theme', 'right to left'],
+    text: 'The platform works in English and Arabic with a right to left layout. Dark mode and language can be switched from the side menu or Settings, then Preferences. The choice is saved to the account.' },
   { id: 'widgets', title: 'Widget marketplace and builder', screen: 'widgets', keys: ['widget', 'widgets', 'marketplace', 'widget builder', 'build a widget', 'publish a widget', 'rate a widget', 'saved layout', 'layout', 'add widget', 'remove widget'],
     text: 'The Widgets screen is a marketplace for the two overview pages. Choose Portfolio overview or Project overview, search by name, group or author, filter by group, source and rating, then press Preview to see a widget drawn with your own project data before you add it. Add and Remove work in place and offer Undo. Use Build a widget to create your own from a form: pick the data (projects, tasks, payments, risks or deliverables), filters, and one of 21 chart types: number, gauge, bars, columns, clustered, stacked and 100 percent columns, waterfall, line, multi line, area, combo, donut, pie, funnel, radar, scatter, heat map, table or pivot. Choose how to calculate (count, sum, average, median, distinct, standard deviation or a calculated ratio), how to show values (percent of total, running total, change from previous, rank), and up to 6 alert color rules. You can also ask the Thinking Area to build a whole dashboard, and it prepares every widget on one card for you to Apply. Save it as a draft, then Publish so every project manager can add and rate it. A published widget only reads the projects of the person who uses it. After you publish an update, people who already added the widget get the new version. Ratings are from 1 to 5 stars with an optional comment, and you can rate a widget after adding it to an overview. The Layouts button on each overview saves the widgets shown, their order and size under a name so you can apply it again later.' },
   { id: 'chat', title: 'What the Thinking Area can do', screen: 'thinking', keys: ['thinking', 'thinking area', 'chat', 'assistant', 'what can you do', 'help', 'capabilities', 'abilities', 'think deeper', 'threads'],
@@ -59,7 +59,7 @@ function lookup(query) {
   const all = TOPICS.map((t) => ({ t, s: score(t, query) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
   // a second topic is only kept when it is nearly as good a match, so sources stay relevant
   const ranked = all.filter((x, i) => i === 0 || (i === 1 && x.s >= all[0].s * 0.7));
-  return ranked.map((x) => ({ id: x.t.id, title: x.t.title, text: x.t.text, screen: x.t.screen }));
+  return ranked.map((x) => ({ id: x.t.id, title: x.t.title, text: x.t.text, screen: x.t.screen, to: x.t.to }));
 }
 
 module.exports = { TOPICS, lookup };
