@@ -101,7 +101,7 @@ test('the style uses tokens only', () => {
   assert.ok(!/font-size:\s*\d/.test(css), 'font sizes are tokens');
 });
 
-test('the screen has the three tabs, the marketplace and the builder', () => {
+test('the screen has its tabs, the marketplace, the builder and the rules shown in Settings', () => {
   const js = read('app_agents.js');
-  for (const need of ["'#/agents/market'", "'#/agents/setup'", 'marketTab', 'setupTab', 'builder(', 'runDialog', 'detailDialog', '/api/agents/market', '/api/agents/setup', '/install', '/publish', '/pause']) assert.ok(js.includes(need), need);
+  for (const need of ["'#/agents/market'", '#/settings/agent-rules', 'marketTab', 'PM.agentRules = {', 'builder(', 'runDialog', 'detailDialog', '/api/agents/market', '/api/agents/setup', '/install', '/publish', '/pause']) assert.ok(js.includes(need), need);
 });

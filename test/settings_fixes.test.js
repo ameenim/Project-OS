@@ -75,13 +75,14 @@ test('view only people cannot save settings, and the screen offers them no Save 
   await s.call('POST', `/api/projects/${p.id}/members`, { email: vw.email, role: 'viewer' }, mgr.token);
   assert.equal((await s.call('PUT', `/api/projects/${p.id}`, { name: 'X' }, vw.token)).status, 403);
   const src = read('app_other.js');
-  for (const id of ['saveGen', 'saveCal', 'saveLinks', 'saveInt']) assert.match(src, new RegExp(`\\$\\{ro \\? '' : \`[^\`]*id="${id}"`), id);
+  for (const id of ['saveGen', 'saveHours', 'saveLinks']) assert.ok(src.includes(`\${ro ? '' : bar('${id}')}`), id);
 });
 
 test('holidays and the logo are saved without drawing the whole settings page again', () => {
-  const src = read('app_other.js'), bind = src.slice(src.indexOf('function bind() {'), src.indexOf('function drawLogo()'));
-  assert.ok(bind.length > 500);
-  assert.ok(!/\bdraw\(\)|projectView/.test(bind));
+  const src = read('app_other.js'), cal = src.slice(src.indexOf('      calendar() {'), src.indexOf('      async team() {'));
+  assert.ok(cal.length > 500);
+  assert.ok(!/\bframe\(\)|PM\.refresh|projectView/.test(cal));
+  assert.match(src, /S\.project = proj; toast\(t\('saved'\), 'ok'\); drawLogo\(\);/);
 });
 
 test('only a super admin is offered the shared connection setup', () => {
