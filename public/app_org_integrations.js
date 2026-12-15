@@ -162,7 +162,7 @@
           try {
             const r = await api('POST', `${base}/start`, {});
             // only the browser that holds this cookie may finish the sign in
-            document.cookie = `pm_oauth=${r.state}; path=/oauth; max-age=600; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+            document.cookie = `pm_oauth=${r.state}; path=/oauth; max-age=600; SameSite=Lax; Secure`;
             popup.location.href = r.url;
           } catch (e) { popup.close(); return say(e.message); }
           stop();
