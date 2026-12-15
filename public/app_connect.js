@@ -156,8 +156,8 @@
   function rows(c) {
     const row = (kind) => {
       const K = KINDS[kind], x = c[kind] || {};
-      return `<div class="conn-row"><div class="avatar conn-ic">${icon(K.icon)}</div><div class="grow"><div class="conn-name">${K.name}</div><div class="small muted">${x.connected ? esc(x.label || '') : t('cw_not_connected')}</div></div>
-        ${x.connected ? `<span class="chip green">${icon('check')}${t('cw_connected')}</span><button class="btn sm ghost" data-conn-test="${kind}">${t('cx_test_short')}</button>${x.managed ? '' : `<button class="btn sm ghost" data-conn-off="${kind}">${t('cw_disconnect')}</button>`}` : `<button class="btn primary sm" data-conn="${kind}">${t('cw_connect')}</button>`}</div>`;
+      return `<div class="conn-row"><div class="avatar conn-ic">${icon(K.icon)}</div><div class="grow"><div class="conn-name">${K.name}</div><div class="small muted">${x.connected ? esc(x.label || '') + (x.managed ? `<br>${t('pj_managed')}` : '') : t('cw_not_connected')}</div></div>
+        ${x.connected ? `<span class="chip green">${icon('check')}${t('cw_connected')}</span>${x.managed ? '' : `<button class="btn sm ghost" data-conn-test="${kind}">${t('cx_test_short')}</button>`}${x.managed ? '' : `<button class="btn sm ghost" data-conn-off="${kind}">${t('cw_disconnect')}</button>`}` : `<button class="btn primary sm" data-conn="${kind}">${t('cw_connect')}</button>`}</div>`;
     };
     return row('jira') + row('outlook');
   }

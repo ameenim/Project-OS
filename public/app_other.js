@@ -728,8 +728,8 @@
           <div class="mt"><div class="small muted" style="margin-bottom:6px">${t('holidays')}</div><div class="row wrap" id="hols">${proj.holidays.map((h) => `<span class="chip">${h} <a href="#" data-rmh="${h}">${icon('x')}</a></span>`).join('') || `<span class="small faint">${t('no_holidays')}</span>`}<input type="date" id="holNew" style="width:auto"><button class="btn sm" id="holAdd">${t('add')}</button></div></div>
           <div class="small muted mt">${t('calendar_note')}</div><div class="row mt"><button class="btn primary" id="saveCal">${t('save')}</button></div></div>
         <div class="card" id="teamCard"></div>
-        <div class="card"><div class="card-head"><h3>${t('pl_title')}</h3></div><div class="small muted mb">${t('pl_hint')}</div><div class="form-grid"><label class="f">${t('pl_sp')}<input type="url" id="s_sp" value="${esc(proj.sharepoint_url || '')}" placeholder="https://company.sharepoint.com/sites/project"></label><label class="f">${t('pl_jira')}<input type="url" id="s_jiraurl" value="${esc(proj.jira_url || '')}" placeholder="https://company.atlassian.net/browse/PROJ"></label></div>
-          <div class="row mt"><button class="btn primary" id="saveLinks">${t('save')}</button><span class="small muted">${t('pl_conn_note')} <a href="#/account">${t('pl_conn_go')}</a></span></div></div>
+        <div class="card"><div class="card-head"><h3>${t('pl_title')}</h3></div><div class="small muted mb">${t('pl_hint')}</div><div class="form-grid"><label class="f">${t('pl_sp')}<input type="url" id="s_sp" value="${esc(proj.sharepoint_url || '')}" placeholder="https://company.sharepoint.com/sites/project"></label><label class="f">${t('pl_jira')}<input type="url" id="s_jiraurl" value="${esc(proj.jira_url || '')}" placeholder="https://company.atlassian.net/browse/PROJ"></label></div><div class="pj-box" id="pjBox" role="status" hidden></div>
+          <div class="row mt"><button class="btn primary" id="saveLinks">${t('save')}</button><span class="small muted" id="plConnNote">${t('pl_conn_note')} <a href="#/account">${t('pl_conn_go')}</a></span></div></div>
         <div class="card"><div class="card-head"><h3>${t('integrations')}</h3></div><div class="form-grid"><label class="f">${t('jira_key')}<input type="text" id="s_jira" value="${esc(proj.jira_key || '')}" placeholder="PROJ"></label><label class="f">${t('teams_channel')}<input type="text" id="s_teams" value="${esc(proj.teams_channel || '')}" placeholder="teamId/channelId"></label></div>
           <div class="row mt" style="gap:16px"><label class="switch"><input type="checkbox" id="s_auto" ${proj.auto_apply ? 'checked' : ''}><span></span></label><div class="grow"><b>${t('auto_apply')}</b><div class="small muted">${t('auto_apply_hint')}</div></div><label class="f" style="width:130px">${t('threshold')} %<input type="number" id="s_thr" min="50" max="100" value="${Math.round((proj.auto_threshold || 0.9) * 100)}"></label></div>
           <div class="row mt"><button class="btn primary" id="saveInt">${t('save')}</button></div></div>
@@ -739,11 +739,40 @@
       drawTeam();
       PM.data.bindProject(root, proj);
     }
+    // In an organization that set Jira up, the link is checked while it is typed. The server checks it again on save and on sync.
+    async function bindJira() {
+      const inp = $('#s_jiraurl', root), box = $('#pjBox', root), sv = $('#saveLinks', root); if (!inp || !box) return;
+      let J; try { J = (await api('GET', `/api/projects/${p.id}/jira`)).jira; } catch (e) { return; }
+      if (!J.managed || !inp.isConnected) return;
+      $('#plConnNote', root).hidden = true; box.hidden = false;
+      if ($('#s_jira', root)) $('#s_jira', root).closest('label').hidden = true; // the link decides the Jira project here, so the old key field has no effect
+      const saved = () => proj.jira_url || '';
+      const warn = (text, ask) => `<div class="banner warn small">${icon('alert')}<div class="grow">${esc(text)}</div>${ask ? `<button class="btn sm" type="button" id="pjAsk">${t('pj_ask')}</button>` : ''}</div>`;
+      const still = () => { box.innerHTML = J.reason ? warn(t('pj_r_' + J.reason, { site: J.site || '' })) : !J.connected ? warn(t('pj_r_disconnected')) : `<div class="small muted">${esc(J.linked ? t('pj_linked', { key: J.linked }) : t('pj_hint', { site: J.site }))}</div>`; };
+      let timer = null, run = 0;
+      const check = async () => {
+        const mine = ++run, url = inp.value.trim();
+        if (!url || url === saved()) { sv.disabled = false; return still(); }
+        box.innerHTML = `<div class="small muted">${esc(t('pj_checking'))}</div>`;
+        let c;
+        try { c = (await api('POST', `/api/projects/${p.id}/jira/check`, { url })).check; } catch (e) { if (mine === run) { sv.disabled = false; box.innerHTML = warn(e.message); } return; }
+        if (mine !== run || !box.isConnected) return;
+        const li = (ok, txt, reached) => `<li class="${ok ? 'ok' : reached ? 'bad' : ''}">${icon(ok ? 'check' : reached ? 'x' : 'clock')}<span>${esc(txt)}</span></li>`;
+        const steps = c.reason === 'disconnected' ? '' : `<ul class="pj-steps">${li(c.link, t('pj_s_link'), true)}${li(c.site, t('pj_s_site', { site: c.site_name }), c.link)}${li(c.available, c.name ? t('pj_s_avail_n', { name: `${c.name} (${c.key})` }) : t('pj_s_avail'), c.site)}</ul>`;
+        box.innerHTML = steps + (c.ok ? '' : warn(t('pj_r_' + c.reason, { site: c.site_name }), c.reason === 'unavailable'));
+        sv.disabled = !c.ok;
+        const ask = $('#pjAsk', box);
+        if (ask) ask.onclick = () => busy(ask, async () => { await api('POST', `/api/projects/${p.id}/jira/request`, { url }); ask.remove(); toast(t('pj_asked'), 'ok'); });
+      };
+      inp.oninput = () => { run++; const x = inp.value.trim(); sv.disabled = !!x && x !== saved(); clearTimeout(timer); timer = setTimeout(check, 450); };
+      still();
+    }
     function bind() {
+      bindJira();
       const v = (id) => $('#' + id, root).value;
       $('#saveGen', root).onclick = (e) => save({ name: v('s_name'), code: v('s_code'), client: v('s_client'), currency: v('s_cur').toUpperCase(), value: v('s_val'), status: v('s_status'), start_date: v('s_start'), end_date: v('s_end') }, e.currentTarget);
       $('#logoF', root).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); const r = await busy(null, () => api('POST', `/api/projects/${p.id}/logo`, fd)); if (r) { proj = { ...proj, ...r.project }; S.project = proj; toast(t('saved'), 'ok'); PM.projectView(p.id, 'settings', new URLSearchParams()); } };
-      $('#saveLinks', root).onclick = (e) => save({ sharepoint_url: v('s_sp'), jira_url: v('s_jiraurl') }, e.currentTarget);
+      $('#saveLinks', root).onclick = async (e) => { if (await save({ sharepoint_url: v('s_sp'), jira_url: v('s_jiraurl').trim() }, e.currentTarget)) bindJira(); };
       $('#saveCal', root).onclick = (e) => save({ work_days: $$('[data-day]:checked', root).map((c) => Number(c.dataset.day)), work_start: v('s_ws'), work_end: v('s_we'), holidays: proj.holidays }, e.currentTarget);
       $('#holAdd', root).onclick = async () => { const d = v('holNew'); if (!d) return; const r = await save({ holidays: [...proj.holidays, d] }); if (r) draw(); };
       $$('[data-rmh]', root).forEach((a) => (a.onclick = async (e) => { e.preventDefault(); const r = await save({ holidays: proj.holidays.filter((h) => h !== a.dataset.rmh) }); if (r) draw(); }));
