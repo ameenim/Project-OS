@@ -16,6 +16,8 @@ data/
 *.sqlite3
 *.db
 *.dump
+# SQL dumps and the output of scripts/reset-data.js can hold personal data and password hashes
+*.sql
 *.sql.gz
 *.log
 npm-debug.log*
