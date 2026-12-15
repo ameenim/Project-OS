@@ -229,6 +229,8 @@ module.exports = function createApi(store, auth, connectors, ops) {
     }
     return P.baselines;
   }
+  // The projects where this person switched the impact pop up off. It is a personal choice, so it never changes what others see.
+  const impactOff = () => { const l = (ctx().user.prefs || {}).impact_off; return Array.isArray(l) ? l.map(Number) : []; };
   function scheduleResponse(P) {
     const computed = S.schedule(P.tasks, rawProject(P));
     const bls = ensureBaselines(P);
@@ -236,7 +238,7 @@ module.exports = function createApi(store, auth, connectors, ops) {
       baselines: bls.map((b) => ({ n: b.n, at: b.at })),
       tasks: computed.map((t) => ({ ...taskView(t), bl: bls.map((b) => b.tasks[t.id] || null) })),
       calendar: { work_days: P.p.work_days, holidays: P.p.holidays },
-      impact_check: !!P.p.impact_check, today: TODAY(), has_baseline: computed.some((t) => t.b_start),
+      impact_check: !impactOff().includes(Number(P.id)), today: TODAY(), has_baseline: computed.some((t) => t.b_start),
       deliverables: P.items.filter((i) => i.kind === 'deliverable' && i.status !== 'ignored').map((i) => ({ id: i.id, title: i.title })),
       items: linkItems(P),
       resources: P.resources.map((r) => r.name),
@@ -1194,6 +1196,11 @@ module.exports = function createApi(store, auth, connectors, ops) {
     if (b.language) { if (!['en', 'ar'].includes(b.language)) throw err(400, 'Choose English or Arabic'); DB.user.language = b.language; }
     if (b.theme) { if (!['light', 'dark'].includes(b.theme)) throw err(400, 'Choose a light or dark theme'); DB.user.theme = b.theme; }
     if ('name' in b) { const n = String(b.name || '').trim(); if (!n) throw err(400, 'Enter your name'); if (n.length > 120) throw err(400, 'The name is too long'); DB.user.name = n; }
+    if ('phone' in b) {
+      const n = String(b.phone || '').replace(/[\s\-().\u200e]/g, '');
+      if (n && !/^\+\d{8,15}$/.test(n)) throw err(400, 'Enter the mobile number with the country code, for example +971501234567');
+      DB.user.phone = n || null;
+    }
     if ('dash_layout' in b) DB.user.dash_layout = b.dash_layout;
     await saveUser();
     return { user: DB.user };
@@ -1329,17 +1336,27 @@ module.exports = function createApi(store, auth, connectors, ops) {
       const oc = ops.orgJira ? await ops.orgJira.forProject(P.id) : null;
       if (oc) { b.jira_url = String(b.jira_url).trim(); await ops.orgJira.allowLink(oc, b.jira_url); }
     }
-    for (const k of ['name', 'code', 'client', 'currency', 'start_date', 'end_date', 'work_start', 'work_end', 'jira_key', 'teams_channel', 'status', 'sharepoint_url', 'jira_url']) if (k in b) P.p[k] = b[k] === '' ? null : b[k];
+    for (const k of ['name', 'code', 'client', 'currency', 'start_date', 'end_date', 'work_start', 'work_end', 'status', 'sharepoint_url', 'jira_url']) if (k in b) P.p[k] = b[k] === '' ? null : b[k];
     for (const k of ['sharepoint_url', 'jira_url']) if (b[k] && !/^https?:\/\/\S+$/i.test(String(b[k]).trim())) throw err(400, 'Enter a full link that starts with http or https');
     if ('name' in b && !String(b.name).trim()) throw err(400, 'The project needs a name');
     if ('value' in b) P.p.value = b.value === '' || b.value == null ? null : Number(b.value);
-    for (const k of ['impact_check', 'auto_apply']) if (k in b) P.p[k] = b[k] ? 1 : 0;
+    if ('auto_apply' in b) P.p.auto_apply = b.auto_apply ? 1 : 0;
     if ('auto_threshold' in b) P.p.auto_threshold = Math.min(1, Math.max(0.5, Number(b.auto_threshold) || 0.9));
     if ('work_days' in b) { const d = (b.work_days || []).map(Number).filter((n) => n >= 0 && n <= 6); if (!d.length) throw err(400, 'Choose at least one working day'); P.p.work_days = [...new Set(d)].sort(); }
     if ('holidays' in b) P.p.holidays = [...new Set((b.holidays || []).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
     if ('work_days' in b || 'holidays' in b) recalc(P);
     audit(P, ACTOR(), 'settings_changed', { summary: 'Project settings updated' });
     return { project: projectView(P) };
+  });
+  // Shows or hides the schedule impact pop up for this person in this project. Anyone who can open the project may choose.
+  on('PUT', '/api/projects/(\\d+)/impact-check', async (m, q, b) => {
+    const P = P_(m[1], 'viewer'), c = ctx(), id = Number(P.id);
+    c.touched.delete(P); // nothing in the project changed
+    if (typeof b.on !== 'boolean') throw err(400, 'Choose on or off');
+    const rest = impactOff().filter((x) => x !== id && c.DB.projects[x]);
+    c.user.prefs = { ...(c.user.prefs || {}), impact_off: b.on ? rest : [...rest, id] };
+    await saveUser();
+    return { impact_check: b.on };
   });
   // The Jira link of a project inside an organization. The organization is read from the project record.
   on('GET', '/api/projects/(\\d+)/jira', async (m) => { const P = P_(m[1]); return { jira: await ops.orgJira.projectView(P.id, P.p.jira_url) }; });
@@ -1986,7 +2003,9 @@ Rules:
   const SCHEDULES = ['off', 'hourly', 'every4h', 'daily', 'weekdays'];
   const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
   // when the next automatic sync is due: hourly styles count from the last run, daily styles use the person's clock time
-  function nextSync(cfg) {
+  // "weekdays" means the working days of the project, so a Sunday to Thursday project syncs on Sunday and rests on Friday
+  function nextSync(cfg, workDays) {
+    const days = Array.isArray(workDays) && workDays.length ? workDays.map(Number) : [1, 2, 3, 4, 5];
     if (!cfg || !SCHEDULES.includes(cfg.mode) || cfg.mode === 'off') return null;
     const base = Math.max(cfg.last_run || 0, cfg.set_at || 0) || Date.now();
     if (cfg.mode === 'hourly') return base + 3600e3;
@@ -1996,13 +2015,13 @@ Rules:
     for (let i = 0; i < 9; i++) {
       const cand = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i, H, M) + tzo * 60000;
       const wd = new Date(cand - tzo * 60000).getUTCDay();
-      if (cfg.mode === 'weekdays' && (wd === 0 || wd === 6)) continue;
+      if (cfg.mode === 'weekdays' && !days.includes(wd)) continue;
       if (cand > base) return cand;
     }
     return null;
   }
   const syncInfo = (P) => {
-    const cfg = P.sync_cfg || {}, next = nextSync(cfg), log = P.sync_log || [];
+    const cfg = P.sync_cfg || {}, next = nextSync(cfg, P.p.work_days), log = P.sync_log || [];
     return { last: log.length ? log[0].at : null, last_ok: log.length ? log[0].ok : null, schedule: { mode: SCHEDULES.includes(cfg.mode) ? cfg.mode : 'off', time: cfg.time || '08:00' }, next: next ? new Date(next).toISOString() : null, history: log };
   };
   on('GET', '/api/projects/(\\d+)/sync-history', async (m) => syncInfo(P_(m[1])));
@@ -2757,10 +2776,10 @@ Rules:
     store.saveSoon(P);
   }
 
-  const userView = (u) => ({ id: u.id, name: u.name, email: u.email, language: (u.prefs && u.prefs.language) || 'en', theme: (u.prefs && u.prefs.theme) || 'light', avatar: u.avatar || null, ingest_key: (u.prefs && u.prefs.ingest_key) || null, dash_layout: (u.prefs && u.prefs.dash_layout) || null, sample_loaded: !!(u.prefs && u.prefs.sample_loaded), is_super: !!u.is_super, session_expires_at: u.session_expires_at || null });
+  const userView = (u) => ({ id: u.id, name: u.name, email: u.email, language: (u.prefs && u.prefs.language) || 'en', theme: (u.prefs && u.prefs.theme) || 'light', avatar: u.avatar || null, phone: (u.prefs && u.prefs.phone) || null, ingest_key: (u.prefs && u.prefs.ingest_key) || null, dash_layout: (u.prefs && u.prefs.dash_layout) || null, sample_loaded: !!(u.prefs && u.prefs.sample_loaded), is_super: !!u.is_super, session_expires_at: u.session_expires_at || null });
   async function saveUser() {
     const c = ctx(), u = c.DB.user;
-    const prefs = { ...(c.user.prefs || {}), language: u.language, theme: u.theme, dash_layout: u.dash_layout || null, ingest_key: u.ingest_key || null, templates: c.DB.templates, connections: c.DB.connections || {}, sample_loaded: !!u.sample_loaded };
+    const prefs = { ...(c.user.prefs || {}), language: u.language, theme: u.theme, phone: u.phone || null, dash_layout: u.dash_layout || null, ingest_key: u.ingest_key || null, templates: c.DB.templates, connections: c.DB.connections || {}, sample_loaded: !!u.sample_loaded };
     c.user.prefs = prefs; c.user.name = u.name; c.user.avatar = u.avatar;
     await store.db.query('UPDATE users SET name = $2, avatar = $3, prefs = $4::jsonb WHERE id = $1', [u.id, u.name, u.avatar, JSON.stringify(prefs)]);
   }
@@ -2838,10 +2857,10 @@ Rules:
   // Runs every automatic sync that is due, as the person who set it up. Safe to call often.
   const syncing = new Set();
   async function runDueSyncs(now = Date.now()) {
-    const rows = (await store.db.query("SELECT id, data->'sync_cfg' AS cfg FROM projects WHERE data->'sync_cfg'->>'mode' IS NOT NULL AND data->'sync_cfg'->>'mode' <> 'off'")).rows;
+    const rows = (await store.db.query("SELECT id, data->'sync_cfg' AS cfg, data->'p'->'work_days' AS work_days FROM projects WHERE data->'sync_cfg'->>'mode' IS NOT NULL AND data->'sync_cfg'->>'mode' <> 'off'")).rows;
     let ran = 0;
     for (const r of rows) {
-      const cfg = r.cfg || {}, due = nextSync(cfg);
+      const cfg = r.cfg || {}, due = nextSync(cfg, r.work_days);
       if (!due || due > now || syncing.has(r.id)) continue;
       syncing.add(r.id);
       try {
