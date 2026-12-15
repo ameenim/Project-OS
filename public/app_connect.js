@@ -7,6 +7,8 @@
     jira: { icon: 'jira', name: 'Jira', can: ['cx_jira_can1', 'cx_jira_can2'], console: 'https://developer.atlassian.com/console/myapps/' },
     outlook: { icon: 'mail', name: 'Outlook', can: ['cx_out_can1', 'cx_out_can2'], console: 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade' },
   };
+  // only a super admin may save the shared sign in details, the server refuses everyone else
+  const isOwner = () => !!(S.user && S.user.is_super);
   const refreshStatus = async () => { try { S.status = (await api('GET', '/api/me')).status; } catch { /* status refreshes on the next load */ } };
 
   function wizard(kind, onDone) {
@@ -37,8 +39,8 @@
     // email is not switched on yet: say so in plain words and let the owner switch it on in one form
     function drawOff(msg) {
       m.setBody(frame(`<div class="cx-off">${icon(K.icon)}<h3>${t('cx_off_h', { name: K.name })}</h3><p class="muted">${t('cx_off_p', { name: K.name })}</p></div>`, msg));
-      foot(`<button class="btn" data-close>${t('cancel')}</button><button class="btn primary" id="cxOwner">${t('cx_owner_btn')}</button>`);
-      m.$('#cxOwner').onclick = () => { view = 'setup'; draw(); };
+      foot(`<button class="btn" data-close>${t('close')}</button>${isOwner() ? `<button class="btn primary" id="cxOwner">${t('cx_owner_btn')}</button>` : ''}`);
+      if (isOwner()) m.$('#cxOwner').onclick = () => { view = 'setup'; draw(); };
     }
     // owner only: paste the two values from the service, the app saves them, no restart needed
     function drawSetup(msg) {
@@ -120,7 +122,7 @@
         <div class="form-grid"><label class="f full">${t('cw_jira_site')}<input type="text" id="cxBase" placeholder="yourcompany.atlassian.net" autocomplete="off" inputmode="url" spellcheck="false"></label>
         <label class="f full">${t('cw_jira_email')}<input type="email" id="cxEmail" autocomplete="off"></label>
         <label class="f full">${t('cw_jira_token')}<input type="password" id="cxToken" autocomplete="off"></label></div>
-        <p class="small muted">${t('cx_tok_safe')}</p>${info.configured ? '' : `<p class="small"><a href="#" id="cxOwnerLink">${t('cx_owner_link')}</a></p>`}`, msg));
+        <p class="small muted">${t('cx_tok_safe')}</p>${info.configured || !isOwner() ? '' : `<p class="small"><a href="#" id="cxOwnerLink">${t('cx_owner_link')}</a></p>`}`, msg));
       foot(`<button class="btn" data-close>${t('cancel')}</button>${info.configured ? `<button class="btn ghost" id="cxBack">${t('cw_back')}</button>` : ''}<button class="btn primary" id="cxSave">${icon('check')}${t('cw_connect_now')}</button>`);
       m.$('#cxBase').focus();
       m.$('#cxBack') && (m.$('#cxBack').onclick = () => { view = 'main'; step = 0; draw(); });
