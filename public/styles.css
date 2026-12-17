@@ -1936,12 +1936,7 @@ body.chat-page .cht-fab { display: none; }
 
 .wk-hit { fill: var(--muted); opacity: 0; } .wk-hit:hover { opacity: .1; }
 
-/* Notification center: the bell in the side menu, the unread count and the list. */
-.nt-slot { display: contents; }
-.nt-bell { position: relative; }
-.nt-count { margin-inline-start: auto; }
-@media (min-width: 821px) { .shell.nav-off .nt-bell { justify-content: center; padding: 10px 0; } .shell.nav-off .nt-count { position: absolute; top: 2px; inset-inline-end: 4px; margin: 0; } }
-.nt-badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-s); background: var(--danger); color: var(--on-solid); font-size: var(--fs-micro); font-weight:var(--fw); line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+/* Notification center: the list and the details. The unread count is on the top bar bell (shell.css). */
 /* the inbox page: notifications on the start side, the details of the selected one next to them */
 .ib { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); min-height: min(640px, calc(100vh - 150px)); overflow: hidden; }
 .ib-list { display: flex; flex-direction: column; min-width: 0; border-inline-end: 1px solid var(--border); background: var(--surface-2); }

@@ -1,5 +1,5 @@
 /* The notification center.
-   A bell in the side menu with an unread count opens a full page in the style of an inbox. The notifications are on the
+   The bell in the top bar, with the unread count, opens a full page in the style of an inbox. The notifications are on the
    start side and the details of the selected one are next to them: the late tasks or late payments behind it, each with
    quick actions that work in place and offer Undo. What the organization needs from the person (projects to place,
    projects with no manager, handovers, projects off track) is one notification here too, so the side menu shows one count. It takes the place of the top plan ribbon. The ribbon returns only
@@ -112,22 +112,16 @@
 
   // ---------- the bell ----------
   const onPage = () => /^#\/notifications/.test(location.hash);
+  // The bell in the top bar is the only way in, on every screen size: it carries the unread count, and the count is also in
+  // its name for screen readers. The side menu has no Notifications entry.
   function paintBell() {
-    const slot = document.getElementById('ntSlot');
-    // the bell in the top bar: a dot when something is unread, and the count in its name
     const bell = document.getElementById('tbBell');
-    if (bell) {
-      const has = !!(S.unread && S.ok), lbl = has ? `${t('nc_bell')}, ${t('nc_unread', { n: S.unread })}` : t('nc_bell'), dot = bell.querySelector('.tb-dot');
-      if (dot) dot.hidden = !has; bell.setAttribute('aria-label', lbl); bell.setAttribute('data-tip', lbl);
-      bell.classList.toggle('on', onPage()); if (onPage()) bell.setAttribute('aria-current', 'page'); else bell.removeAttribute('aria-current');
-    }
-    // on a phone the menu button carries the count while the menu is closed
-    const tg = document.getElementById('navToggle');
-    if (tg) { let b = tg.querySelector('.nt-badge'); if (S.unread && S.ok) { if (!b) { b = document.createElement('span'); b.className = 'nt-badge'; b.setAttribute('aria-hidden', 'true'); tg.appendChild(b); } b.textContent = S.unread > 9 ? '9+' : String(S.unread); } else if (b) b.remove(); }
-    if (!slot) return;
-    if (!S.ok) { slot.innerHTML = ''; return; }
-    const label = S.unread ? `${t('nc_bell')}, ${t('nc_unread', { n: S.unread })}` : t('nc_bell');
-    slot.innerHTML = `<a class="nt-bell${onPage() ? ' active' : ''}" id="ntBell" href="#/notifications"${onPage() ? ' aria-current="page"' : ''} aria-label="${esc(label)}" data-tip="${esc(label)}">${icon('bell')}<span class="grow">${esc(t('nc_bell'))}</span>${S.unread ? `<span class="badge-count nt-count">${S.unread > 9 ? '9+' : S.unread}</span>` : ''}</a>`;
+    if (!bell) return;
+    const has = !!(S.unread && S.ok), lbl = has ? `${t('nc_bell')}, ${t('nc_unread', { n: S.unread })}` : t('nc_bell');
+    const c = bell.querySelector('.tb-count');
+    if (c) { c.hidden = !has; c.textContent = has ? (S.unread > 99 ? '99+' : String(S.unread)) : ''; c.classList.toggle('wide', S.unread > 9); }
+    bell.setAttribute('aria-label', lbl); bell.setAttribute('data-tip', lbl);
+    bell.classList.toggle('on', onPage()); if (onPage()) bell.setAttribute('aria-current', 'page'); else bell.removeAttribute('aria-current');
   }
 
   // ---------- helpers for the page ----------
