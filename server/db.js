@@ -834,6 +834,22 @@ const MIGRATIONS = [
   );
   ALTER TABLE oauth_states ADD COLUMN IF NOT EXISTS workspace_id BIGINT;
   `,
+  // The organization logo, one per organization. It replaces the Project OS mark in the side menu and on reports for everyone
+  // in the organization. data is the image in base64, already checked and resized. Without this table (a published app gets
+  // it when Publish applies the schema) every organization simply shows the Project OS logo.
+  `
+  CREATE TABLE IF NOT EXISTS org_logos (
+    workspace_id BIGINT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+    mime TEXT NOT NULL,
+    data TEXT NOT NULL,
+    width INT NOT NULL DEFAULT 0,
+    height INT NOT NULL DEFAULT 0,
+    bytes INT NOT NULL DEFAULT 0,
+    ai_fixed BOOLEAN NOT NULL DEFAULT false,
+    updated_by BIGINT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  `,
 ];
 
 async function openPg(url) {

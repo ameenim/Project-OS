@@ -24,7 +24,8 @@ const trace = require('./trace');
 const { Connectors } = require('./connectors');
 const { OrgJira } = require('./orgjira');
 const createApi = require('./api');
-const { MODEL } = require('./claude');
+const { MODEL, callClaude } = require('./claude');
+const { OrgLogos } = require('./orglogo');
 const { createChat } = require('./chat/chat');
 const { createNotifications } = require('./notifications');
 const { createEmail } = require('./email');
@@ -203,6 +204,8 @@ async function createApp(opts = {}) {
   ops.portfolios = new Portfolios({ db, store, orgs, programs });
   const scim = new Scim({ db, store, orgs, auth });
   ops.scim = scim;
+  // The organization logo. opts.logoAi lets tests replace the Claude call that plans a logo fix.
+  ops.orgLogos = new OrgLogos({ db, callClaude: opts.logoAi || callClaude, recordUsage: (o) => ops.recordUsage({ ...o, model: MODEL }) });
   store.onCreate = (P, ownerId) => workspaces.stampProject(P.id, ownerId);
   store.afterSave = (P, ver) => rollups.write(P, ver);
   if (workspaces.ready && opts.workspaceBackfill !== false) workspaces.backfillAll().catch((e) => console.error('workspace backfill', e.message));

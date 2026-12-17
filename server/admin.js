@@ -482,6 +482,15 @@ module.exports = function createAdmin({ db, store, auth, ops, usage, tickets, se
       res.end(body);
       return true;
     }
+    // An organization logo as a picture, for the thumbnails in the organization list. An SVG may not run or load anything.
+    const lg = req.method === 'GET' && /^\/api\/admin\/orgs\/(\d+)\/logo\.img$/.exec(url.pathname);
+    if (lg) {
+      const logo = ops.orgLogos ? await ops.orgLogos.get(Number(lg[1])) : null;
+      if (!logo) { c.json(res, 404, { error: 'No logo' }); return true; }
+      res.writeHead(200, { ...c.SECURITY, 'Content-Type': logo.mime, 'Cache-Control': 'private, max-age=86400', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'X-Content-Type-Options': 'nosniff' });
+      res.end(Buffer.from(logo.data_url.split(',')[1], 'base64'));
+      return true;
+    }
     if (req.method === 'GET' && url.pathname.endsWith('.csv')) {
       const r = await AO.csv(url.pathname);
       if (r) { await audit(fresh, 'report.export', r.name, { rows: r.rows }); res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${r.name}"`, 'Cache-Control': 'no-store', ...c.SECURITY }); res.end(r.body); return true; }
@@ -490,7 +499,7 @@ module.exports = function createAdmin({ db, store, auth, ops, usage, tickets, se
       if (method !== req.method) continue;
       const m = url.pathname.match(re); if (!m) continue;
       let body = {};
-      if (method !== 'GET') { const raw = await c.readBody(req, 256 * 1024); if (raw.length) { try { body = JSON.parse(raw.toString('utf8')); } catch (e) { throw err(400, 'The request body is not valid JSON'); } } }
+      if (method !== 'GET') { const raw = await c.readBody(req, /\/logo(\/fix)?$/.test(url.pathname) ? 2 * 1024 * 1024 : 256 * 1024); if (raw.length) { try { body = JSON.parse(raw.toString('utf8')); } catch (e) { throw err(400, 'The request body is not valid JSON'); } } }
       c.json(res, 200, await fn({ m, admin: fresh, body, query: Object.fromEntries(url.searchParams), origin: c.origin ? c.origin(req) : '' }));
       return true;
     }
