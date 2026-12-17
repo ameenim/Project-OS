@@ -26,13 +26,13 @@
 .org-txt small { color: var(--muted); font-size: var(--fs-small); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .sidebar .nav { display: flex; flex-direction: column; gap: 2px; }
-.sidebar .nav a, .sidebar .nt-bell { min-height: 40px; padding: 0 10px; gap: 12px; border-radius: var(--r-s); color: var(--text); font-weight: var(--fw-head); }
+.sidebar .nav a { min-height: 40px; padding: 0 10px; gap: 12px; border-radius: var(--r-s); color: var(--text); font-weight: var(--fw-head); }
 .sidebar .nav a .i { color: var(--muted); flex: none; }
 .sidebar .nav a.active .i { color: var(--primary); }
 .sidebar .nav a.active { color: var(--text); }
 .sidebar .nav a.active::before, .sidebar .nav > .ui-ind::before { display: none; }
 .sidebar .nav .nl { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sidebar .nt-count, .sidebar .sp-badge { margin-inline-start: auto; }
+.sidebar .sp-badge { margin-inline-start: auto; }
 .nav-h { padding: 18px 10px 6px; color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-head); }
 .sidebar .nav-recent a { font-weight: var(--fw); }
 .nav-recent .pdot { width: 8px; height: 8px; margin-inline: 5px; border-radius: 50%; flex: none; }
@@ -45,10 +45,10 @@
   .shell.nav-off .sidebar .brand { flex-direction: column; justify-content: center; height: auto; padding: 10px 0; gap: 6px; margin-inline: -8px; }
   .shell.nav-off .sidebar .brand > .grow, .shell.nav-off .nav .nl, .shell.nav-off .nav .grow, .shell.nav-off .nav-caret, .shell.nav-off .nav-h, .shell.nav-off .org-txt { display: none; }
   .shell.nav-off .org-card { justify-content: center; padding: 6px; margin-inline: 0; border: 0; background: var(--rail); }
-  .shell.nav-off .nav a, .shell.nav-off .nt-bell { justify-content: center; padding: 0; }
+  .shell.nav-off .nav a { justify-content: center; padding: 0; }
   .shell.nav-off .nav-recent { padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border); }
   .shell.nav-off .nav-foot { margin-inline: -8px; padding-inline: 8px; }
-  .shell.nav-off .nt-count, .shell.nav-off .sp-badge { position: absolute; top: 3px; inset-inline-end: 6px; margin: 0; }
+  .shell.nav-off .sp-badge { position: absolute; top: 3px; inset-inline-end: 6px; margin: 0; }
 }
 
 /* ---------- top bar ---------- */
@@ -57,8 +57,9 @@
 .tb-btn:hover { color: var(--text); }
 .tb-btn.on { color: var(--violet); background: var(--violet-soft); }
 #tbBell.on { color: var(--primary); background: var(--primary-soft); }
-.tb-dot { position: absolute; top: 8px; inset-inline-end: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--bg); }
-#navToggle .nt-badge { display: none; }
+/* the unread count on the bell, a pill on its top end corner with a ring in the bar color so it reads on the icon */
+.tb-count { position: absolute; top: 2px; inset-inline-end: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: var(--on-solid); font-size: var(--fs-micro); font-weight: var(--fw); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.tb-count.wide { inset-inline-end: -6px; }
 
 .crumbs { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow: hidden; }
 .cr { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 260px; padding: 6px 8px; border-radius: var(--r-s); color: var(--muted); font-weight: var(--fw-head); white-space: nowrap; text-decoration: none !important; }
@@ -124,9 +125,8 @@ a.cr:hover { background: var(--surface-2); color: var(--text); }
   .shell.nav-open .sidebar { transform: none; visibility: visible; transition: transform var(--t-quick) var(--ease), visibility 0s; }
   .shell.nav-open .nav-scrim { display: block; position: fixed; inset: 0; z-index: 115; background: var(--scrim); animation: tbFade var(--t-quick) var(--ease); }
   @keyframes tbFade { from { opacity: 0; } }
-  .sidebar .nav a, .sidebar .nt-bell { min-height: 44px; }
+  .sidebar .nav a { min-height: 44px; }
   .topbar { padding: 0 8px; gap: 4px; padding-top: env(safe-area-inset-top, 0px); height: calc(56px + env(safe-area-inset-top, 0px)); }
-  #navToggle .nt-badge { display: block; }
   .crumbs .cr:not(.cr-now), .crumbs .cr-sep { display: none; }
   .cr-now { max-width: 100%; padding-inline: 4px; }
   .cr-now .cr-lv { display: none; }
