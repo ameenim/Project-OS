@@ -1,6 +1,8 @@
 /* Project OS home page: the zoom flight, the hover tilt and the role tabs.
    The flight pins one stage and zooms out from a single task to the schedule, the portfolio and the organization while the
-   page scrolls. Without script, or with reduced motion, the four levels stay a plain stacked list.
+   page scrolls. Without script the four levels stay a plain stacked list. With reduced motion (Remove animations on
+   Android, Reduce Motion on iPhone) the stage still pins and follows the scroll, but the levels only crossfade: no zoom,
+   blur or slide.
    Text is written in English. lang.js translates it in place, also after the role panel is drawn again. */
 (function () {
   'use strict';
@@ -24,9 +26,11 @@
     /* each level holds still for a moment before the next one takes over */
     var raw = p * (N - 1), base = Math.floor(raw), f = raw - base;
     var z = Math.min(N - 1, base + ease(clamp((f - .25) / .55)));
+    var still = reduce();
     views.forEach(function (v, i) {
       var d = z - i, s, o, blur = 0;
-      if (d <= 0) { s = 1 + Math.min(1, -d) * 1.6; o = clamp(1 + d * 1.4); blur = Math.min(1, -d) * 6; }
+      if (still) { s = 1; o = clamp(1 - Math.abs(d)); }
+      else if (d <= 0) { s = 1 + Math.min(1, -d) * 1.6; o = clamp(1 + d * 1.4); blur = Math.min(1, -d) * 6; }
       else { s = 1 - Math.min(1, d) * .58; o = clamp(1 - d * 1.15); }
       v.style.transform = 'scale(' + s.toFixed(4) + ')';
       v.style.opacity = o.toFixed(3);
@@ -36,7 +40,7 @@
     });
     caps.forEach(function (c, i) {
       var d = z - i, o = clamp(1 - Math.abs(d) * 2.2);
-      c.style.opacity = o.toFixed(3); c.style.transform = 'translateY(' + (d * -36).toFixed(1) + 'px)';
+      c.style.opacity = o.toFixed(3); c.style.transform = still ? '' : 'translateY(' + (d * -36).toFixed(1) + 'px)';
       c.style.visibility = o < .01 ? 'hidden' : '';
     });
     var k = Math.round(z);
@@ -65,8 +69,9 @@
   window.addEventListener('scroll', tick, { passive: true });
   window.addEventListener('resize', function () { setMode(); });
   function setMode() {
-    /* the zoom needs room for a caption and a screen, so short screens (a phone held sideways) keep the stacked list */
-    var on = !!levels && N > 1 && !reduce() && window.innerHeight >= 500;
+    /* the zoom needs room for a caption and a screen, so short screens (a phone held sideways) keep the stacked list.
+       Reduced motion keeps the pinned stage too, fly() then only crossfades, so phones with Remove animations on still get it. */
+    var on = !!levels && N > 1 && window.innerHeight >= 500;
     if (on !== zoomOn) { zoomOn = on; root.classList.toggle('hz-on', on); if (!on) clearFly(); }
     frame();
   }
