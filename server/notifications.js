@@ -1,5 +1,6 @@
 // The notification center. It tells the project manager what changed without opening each screen: tasks that are late,
-// payments that are late, and the state of the plan (trial, tokens, renewal). Plain rules, no AI call. A notification
+// payments that are late, the state of the plan (trial, tokens, renewal) and, for organization roles, what the organization
+// needs from them (projects to place, projects with no manager, handovers, projects off track). Plain rules, no AI call. A notification
 // is kept per person, project and kind. It is read when opened, can be dismissed, and comes back only when the
 // condition itself changes (for example another task goes late).
 'use strict';
@@ -24,6 +25,40 @@ function planState(v, now) {
   return { sig, days: Math.max(0, days), pct };
 }
 
+// Roles that act on the organization. The same roles saw the old count on the side menu.
+const ORG_ROLES = ['admin', 'pmo_director', 'program_manager'];
+const ORG_KINDS = ['unplaced', 'no_manager', 'handovers', 'red'];
+
+// The organization the person acts on and its structure, read through the same role aware endpoints the screens use.
+async function orgStructure(h) {
+  const st = (await h.call('GET', '/api/me')).status || {};
+  if (!st.org_id || !(st.org_roles || []).some((r) => ORG_ROLES.includes(r))) return null;
+  const d = await h.call('GET', `/api/orgs/${st.org_id}/structure`);
+  return { wid: Number(st.org_id), name: st.org_name || '', d };
+}
+// The projects behind each count, with the same filters as the counts in portfolios.structure.
+function orgLists(d) {
+  const ps = d.projects || [], place = !!(d.can && d.can.place);
+  return {
+    unplaced: place ? ps.filter((p) => p.program_id == null) : [],
+    no_manager: place ? ps.filter((p) => !p.manager_id) : [],
+    red: ps.filter((p) => p.health === 'red'),
+  };
+}
+async function orgAttention(h) {
+  const o = await orgStructure(h);
+  if (!o) return null;
+  const A = o.d.attention || {};
+  if (!(A.total > 0)) return null;
+  const L = orgLists(o.d);
+  const ids = (rows) => rows.map((p) => p.id).sort((a, b) => a - b).join(',');
+  // the signature changes when the projects behind a count change, so the notification returns unread only then
+  const sig = `u${ids(L.unplaced)}|m${ids(L.no_manager)}|h${A.handovers || 0}|r${ids(L.red)}`;
+  const extra = { org_id: o.wid, org_name: o.name };
+  for (const k of ORG_KINDS) extra[k] = Number(A[k]) || 0;
+  return { sig, total: Number(A.total), extra };
+}
+
 function createNotifications({ db, store, api }) {
   const q = (text, params) => db.query(text, params);
 
@@ -46,6 +81,13 @@ function createNotifications({ db, store, api }) {
           const ps = planState((await h.call('GET', '/api/billing')).billing, Date.now());
           if (ps.sig) out.push({ project_id: 0, kind: 'plan', sig: ps.sig, n: ps.days, extra: { days: ps.days, pct: ps.pct }, project: '' });
         } catch (e) { /* the plan is optional here */ }
+        // What the organization needs from the person (projects to place, projects with no manager, handovers, projects at
+        // risk). It used to be a second count on the Dashboard and Structure menu entries, so the side menu showed three
+        // counts. It is now one notification, so every count lives in the notification center.
+        try {
+          const o = await orgAttention(h);
+          if (o) out.push({ project_id: 0, kind: 'org', sig: o.sig, n: o.total, extra: o.extra, project: o.extra.org_name });
+        } catch (e) { /* the organization is optional here */ }
         return out;
       },
     });
@@ -87,7 +129,7 @@ function createNotifications({ db, store, api }) {
     let rows;
     try { rows = (await q('SELECT * FROM notifications WHERE user_id = $1 AND dismissed = false ORDER BY pinned DESC, (read_at IS NULL) DESC, updated_at DESC LIMIT 50', [user.id])).rows; }
     catch (e) { rows = (await q('SELECT * FROM notifications WHERE user_id = $1 AND dismissed = false ORDER BY (read_at IS NULL) DESC, updated_at DESC LIMIT 50', [user.id])).rows; }
-    const items = rows.map((r) => ({ id: String(r.id), kind: r.kind, sig: r.sig, project_id: Number(r.project_id) || null, project: names.get(Number(r.project_id)) || '', n: r.n, extra: r.extra || {}, read: !!r.read_at, pinned: !!r.pinned, at: r.updated_at }));
+    const items = rows.map((r) => ({ id: String(r.id), kind: r.kind, sig: r.sig, project_id: Number(r.project_id) || null, project: Number(r.project_id) ? names.get(Number(r.project_id)) || '' : r.kind === 'org' ? (r.extra && r.extra.org_name) || '' : '', n: r.n, extra: r.extra || {}, read: !!r.read_at, pinned: !!r.pinned, at: r.updated_at }));
     return { available: true, items, unread: items.filter((x) => !x.read).length };
   }
   // The items behind one notification, so the inbox page can show them and act on each: the late tasks of a project
@@ -96,6 +138,7 @@ function createNotifications({ db, store, api }) {
     const row = (await q('SELECT id, project_id, kind FROM notifications WHERE user_id = $1 AND id = $2', [user.id, Number(id)])).rows[0];
     if (!row) throw err(404, 'This notification is no longer there');
     if (row.kind === 'plan') return { id: String(row.id), kind: 'plan', entries: [] };
+    if (row.kind === 'org') return orgEntries(user, row);
     const pid = Number(row.project_id);
     const out = await api.runAs({
       user,
@@ -118,6 +161,33 @@ function createNotifications({ db, store, api }) {
       },
     });
     return { id: String(row.id), kind: row.kind, project_id: pid, entries: out || [] };
+  }
+  // The items behind the organization notification, each with what the inbox needs to act in place: the programs a
+  // project can move to, and the Project Managers who can take a project or a handover.
+  async function orgEntries(user, row) {
+    const out = await api.runAs({
+      user,
+      async fn(h) {
+        const o = await orgStructure(h);
+        if (!o) return null;
+        const L = orgLists(o.d);
+        const can = o.d.can || {};
+        const entries = [];
+        const proj = (p) => ({ project_id: p.id, title: p.name, program_id: p.program_id == null ? null : p.program_id, manager: p.manager || null, health: p.health || null, progress: p.progress == null ? null : p.progress });
+        for (const p of L.unplaced) entries.push({ type: 'unplaced', ...proj(p) });
+        for (const p of L.no_manager) entries.push({ type: 'no_manager', ...proj(p) });
+        let queue = [];
+        try { queue = (await h.call('GET', `/api/orgs/${o.wid}/handovers`)).handovers || []; } catch (e) { queue = []; }
+        for (const x of queue) entries.push({ type: 'handover', handover_id: x.id, project_id: x.project_id, title: x.project_name, from: x.from_name || null });
+        for (const p of L.red) entries.push({ type: 'red', ...proj(p) });
+        let managers = [];
+        try { managers = ((await h.call('GET', `/api/orgs/${o.wid}/members`)).members || []).filter((m) => (m.roles || []).includes('project_manager')).map((m) => ({ user_id: Number(m.user_id), name: m.name })); } catch (e) { managers = []; }
+        const programs = (o.d.programs || []).map((g) => ({ id: g.id, name: g.name }));
+        return { org_id: o.wid, org_name: o.name, can: { place: !!can.place }, programs, managers, entries };
+      },
+    });
+    if (!out) throw err(404, 'This notification is no longer there');
+    return { id: String(row.id), kind: 'org', ...out };
   }
   // read and dismiss (delete) act on one or all of a person's notifications. Pin, unpin and restore (the Undo of a
   // delete) act on one. A dismissed notification still returns when its condition changes.
