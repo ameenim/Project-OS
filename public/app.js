@@ -394,32 +394,22 @@
   }
   // ---------- organization menu ----------
   // A person with organization roles gets the Structure screen here, because it is daily work. People, integrations, the plan
-  // and the other rules of the organization are settings and live in Settings (app_settings.js). A count shows on the Dashboard
-  // and Structure when something needs the person to act.
-  const orgBadgeHtml = () => (S.orgBadge ? `<span class="badge-count" data-org-badge>${S.orgBadge}</span>` : '<span data-org-badge hidden></span>');
+  // and the other rules of the organization are settings and live in Settings (app_settings.js). What needs the person to act
+  // is one notification in the notification center (app_notifications.js), so the side menu shows a single count there.
   function orgNav(active) {
     const st = S.status;
     if (!st || !st.org) return '';
     if (!st.org_id) return `<a href="#/organization" class="${active === 'organization' ? 'active' : ''}">${icon('user')}${t('nav_org')}</a>`;
     if (!(st.org_roles || []).some((r) => r !== 'auditor' && r !== 'project_manager')) return '';
-    return `<a href="#/organization/${st.org_id}/structure" class="${active === 'org_structure' ? 'active' : ''}">${icon('cols')}<span class="grow">${t('nav_org_structure')}</span>${orgBadgeHtml()}</a>`;
+    return `<a href="#/organization/${st.org_id}/structure" class="${active === 'org_structure' ? 'active' : ''}">${icon('cols')}${t('nav_org_structure')}</a>`;
   }
-  // The count of things waiting on the person comes from the structure endpoint and is asked again at most once a minute.
-  async function refreshOrgBadge(force) {
-    const st = S.status, OR = (st && st.org_roles) || [];
-    if (!st || !st.org_id || !OR.some((r) => ['admin', 'pmo_director', 'program_manager'].includes(r))) return;
-    if (!force && S.orgBadgeAt && Date.now() - S.orgBadgeAt < 60000) return paintOrgBadge();
-    S.orgBadgeAt = Date.now();
-    try { S.orgBadge = (await api('GET', `/api/orgs/${st.org_id}/structure`)).attention.total || 0; } catch (e) { return; }
-    paintOrgBadge();
-  }
-  function paintOrgBadge() { $$('[data-org-badge]').forEach((b) => { b.textContent = S.orgBadge || ''; b.hidden = !S.orgBadge; b.className = S.orgBadge ? 'badge-count' : ''; }); }
-  PM.orgBadge = { refresh: refreshOrgBadge };
+  // A change on the Structure screen can clear an organization notification, so the count is asked again.
+  PM.orgBadge = { refresh: () => (PM.notify ? PM.notify.refresh() : undefined) };
   function shell(active, content, projHead) {
     // organization roles decide which entries make sense. Viewer and Auditor only read, and an Auditor has no project work.
     const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor'), noThink = OR.length > 0 && OR.every((r) => ['viewer', 'auditor'].includes(r));
     $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell"><aside class="sidebar"><div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button" aria-label="${t('nav_hide')}" title="${t('nav_hide')}">${icon('chev_l')}</button></div>
-      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}<span class="grow">${t('nav_dashboard')}</span>${orgBadgeHtml()}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noThink ? '' : `<a href="#/agents" class="${active === 'agents' ? 'active' : ''}">${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a><a href="#/settings" id="navSettings" class="${active === 'settings' ? 'active' : ''}">${icon('gear')}${t('nav_settings')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
+      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}${t('nav_dashboard')}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noThink ? '' : `<a href="#/agents" class="${active === 'agents' ? 'active' : ''}">${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a><a href="#/settings" id="navSettings" class="${active === 'settings' ? 'active' : ''}">${icon('gear')}${t('nav_settings')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
       <div class="spacer"></div>
       <div class="side-prefs">
         <div class="pref"><span class="pref-ic">${icon(S.theme === 'dark' ? 'moon' : 'sun')}</span><span class="grow">${t('dark_mode')}</span><button type="button" class="tgl ${S.theme === 'dark' ? 'on' : ''}" id="themeBtn" role="switch" aria-checked="${S.theme === 'dark'}" aria-label="${t('dark_mode')}" data-tip="${t('dark_mode')}"><i>${icon(S.theme === 'dark' ? 'moon' : 'sun')}</i></button></div>
@@ -447,7 +437,6 @@
     fab.onclick = () => setNav(false);
     hideBtn.onclick = () => setNav(mob() ? true : !shellEl.classList.contains('nav-off'));
     railTips(shellEl.classList.contains('nav-off'));
-    refreshOrgBadge();
     $$('.sidebar a', shellEl).forEach((a) => a.addEventListener('click', () => shellEl.classList.remove('nav-open')));
     projectFlyout();
     // these draw the screen again or leave it, so unsaved settings are asked about first

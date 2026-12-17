@@ -1,7 +1,8 @@
 /* The notification center.
    A bell in the side menu with an unread count opens a full page in the style of an inbox. The notifications are on the
    start side and the details of the selected one are next to them: the late tasks or late payments behind it, each with
-   quick actions that work in place and offer Undo. It takes the place of the top plan ribbon. The ribbon returns only
+   quick actions that work in place and offer Undo. What the organization needs from the person (projects to place,
+   projects with no manager, handovers, projects off track) is one notification here too, so the side menu shows one count. It takes the place of the top plan ribbon. The ribbon returns only
    when the server cannot provide notifications. */
 (function () {
   'use strict';
@@ -22,6 +23,11 @@
     nc_more: 'Show {n} more', nc_less: 'Show less', nc_off: 'Notifications are not available right now.', nc_loading: 'Loading the details', nc_detail_failed: 'The details could not be loaded.', nc_retry: 'Try again',
     nc_filter_none: 'Nothing here.', nc_just_now: 'Just now', nc_plan_sub: 'About your plan and AI tokens', nc_unread_dot: 'Unread', nc_list: 'Notifications list', nc_detail: 'Notification details', nc_gone: 'This notification was cleared because nothing is late anymore.', nc_assignee: 'Owner',
     nc_none_filter: 'No notifications match this filter.', nc_pin: 'Pin', nc_unpin: 'Unpin', nc_pinned: 'Pinned', nc_view: 'Sort and group', nc_v_time: 'Newest first', nc_v_project: 'By project', nc_deleted: 'Notification deleted', nc_pin_tip: 'Pin to the top', nc_unpin_tip: 'Remove the pin',
+    nc_org: 'Organization', nc_f_org: 'Organization', nc_org_n: '{n} items need your action', nc_org_1: '1 item needs your action',
+    nc_org_sub: 'Fix each item here, or open Structure to see the whole organization.', nc_open_structure: 'Open Structure', nc_saved: 'Saved',
+    nc_o_unplaced: 'Projects not in a program', nc_o_no_manager: 'Projects without a manager', nc_o_handover: 'Projects waiting for a handover', nc_o_red: 'Projects off track',
+    nc_o_pick_program: 'Move to a program', nc_o_pick_manager: 'Choose a manager', nc_o_hand_to: 'Hand over to', nc_o_from: 'From {name}', nc_o_no_pm: 'No Project Managers yet.', nc_o_invite: 'Invite in People',
+    nc_o_off_track: 'Off track', nc_o_progress: '{n}% done', nc_o_no_program: 'No programs yet.', nc_o_add_program: 'Add one in Structure',
   });
   Object.assign(PM.I18N.ar, {
     nc_title: 'الإشعارات', nc_bell: 'الإشعارات', nc_unread: '{n} غير مقروء', nc_none: 'لا يوجد شيء جديد.', nc_mark_all: 'تعليم الكل كمقروء', nc_dismiss: 'حذف',
@@ -37,6 +43,11 @@
     nc_more: 'عرض {n} أخرى', nc_less: 'عرض أقل', nc_off: 'الإشعارات غير متاحة الآن.', nc_loading: 'جار تحميل التفاصيل', nc_detail_failed: 'تعذر تحميل التفاصيل.', nc_retry: 'حاول مرة أخرى',
     nc_filter_none: 'لا يوجد شيء هنا.', nc_just_now: 'الآن', nc_plan_sub: 'عن باقتك ورموز الذكاء الاصطناعي', nc_unread_dot: 'غير مقروء', nc_list: 'قائمة الإشعارات', nc_detail: 'تفاصيل الإشعار', nc_gone: 'تم مسح هذا الإشعار لأنه لم يعد هناك شيء متأخر.', nc_assignee: 'المسؤول',
     nc_none_filter: 'لا توجد إشعارات تطابق هذا الفلتر.', nc_pin: 'تثبيت', nc_unpin: 'إلغاء التثبيت', nc_pinned: 'المثبتة', nc_view: 'الترتيب والتجميع', nc_v_time: 'الأحدث أولا', nc_v_project: 'حسب المشروع', nc_deleted: 'تم حذف الإشعار', nc_pin_tip: 'تثبيت في الأعلى', nc_unpin_tip: 'إزالة التثبيت',
+    nc_org: 'المؤسسة', nc_f_org: 'المؤسسة', nc_org_n: '{n} عناصر تحتاج إلى إجراء منك', nc_org_1: 'عنصر واحد يحتاج إلى إجراء منك',
+    nc_org_sub: 'عالج كل عنصر هنا، أو افتح الهيكل لرؤية المؤسسة كاملة.', nc_open_structure: 'فتح الهيكل', nc_saved: 'تم الحفظ',
+    nc_o_unplaced: 'مشاريع خارج أي برنامج', nc_o_no_manager: 'مشاريع بلا مدير', nc_o_handover: 'مشاريع بانتظار التسليم', nc_o_red: 'مشاريع خارج المسار',
+    nc_o_pick_program: 'النقل إلى برنامج', nc_o_pick_manager: 'اختر مديرا', nc_o_hand_to: 'التسليم إلى', nc_o_from: 'من {name}', nc_o_no_pm: 'لا يوجد مديرو مشاريع بعد.', nc_o_invite: 'ادعهم من الأشخاص',
+    nc_o_off_track: 'خارج المسار', nc_o_progress: 'منجز {n}%', nc_o_no_program: 'لا توجد برامج بعد.', nc_o_add_program: 'أضف برنامجا من الهيكل',
   });
 
   function view() { try { return localStorage.getItem('pm_nc_group') === 'project' ? 'project' : 'time'; } catch (e) { return 'time'; } }
@@ -50,6 +61,7 @@
   function textOf(x) {
     if (x.kind === 'late_tasks') return t('nc_late_tasks', { n: x.n });
     if (x.kind === 'late_payments') return t('nc_late_payments', { n: x.n });
+    if (x.kind === 'org') return x.n === 1 ? t('nc_org_1') : t('nc_org_n', { n: x.n });
     const e = x.extra || {};
     if (x.sig === 'trial_over') return t('nc_trial_over');
     if (x.sig === 'ended') return t('nc_ended');
@@ -58,8 +70,10 @@
     if (x.sig === 'paid_3') return t('nc_paid_3', { d: dd(e.days || 0) });
     return t('nc_trial', { d: dd(e.days || 0) });
   }
-  const titleOf = (x) => (x.kind === 'plan' ? t('nc_plan') : x.project);
-  const linkOf = (x) => (x.kind === 'plan' ? '#/settings/billing' : x.kind === 'late_tasks' ? `#/p/${x.project_id}/schedule` : `#/p/${x.project_id}`);
+  const titleOf = (x) => (x.kind === 'plan' ? t('nc_plan') : x.kind === 'org' ? x.project || t('nc_org') : x.project);
+  const orgLink = (x) => `#/organization/${(x.extra && x.extra.org_id) || ''}/structure`;
+  const linkOf = (x) => (x.kind === 'plan' ? '#/settings/billing' : x.kind === 'org' ? orgLink(x) : x.kind === 'late_tasks' ? `#/p/${x.project_id}/schedule` : `#/p/${x.project_id}`);
+  const kindIcon = (x) => (x.kind === 'org' ? 'cols' : warn(x) ? 'alert' : 'spark');
   const warn = (x) => x.kind !== 'plan' || ['trial_over', 'ended', 'tokens100', 'tokens80', 'trial_3', 'paid_3'].includes(x.sig);
 
   // ---------- data ----------
@@ -122,7 +136,7 @@
     return rtf.format(-Math.round(h / 24), 'day');
   }
   const lateText = (n) => (n === 1 ? t('nc_day_late') : t('nc_days_late', { n }));
-  const FILTERS = [['all', 'nc_all'], ['unread', 'nc_f_unread'], ['late_tasks', 'nc_f_tasks'], ['late_payments', 'nc_f_pay'], ['plan', 'nc_f_plan']];
+  const FILTERS = [['all', 'nc_all'], ['unread', 'nc_f_unread'], ['late_tasks', 'nc_f_tasks'], ['late_payments', 'nc_f_pay'], ['org', 'nc_f_org'], ['plan', 'nc_f_plan']];
   const filtered = () => S.items.filter((x) => (S.filter === 'all' ? true : S.filter === 'unread' ? !x.read : x.kind === S.filter));
   const newer = (a, b) => new Date(b.at) - new Date(a.at);
   // The list as sections in the order they appear: pinned first, then either one run of newest first or one section per project.
@@ -134,7 +148,7 @@
     const rest = rows.filter((x) => !x.pinned);
     if (S.group === 'project') {
       const by = new Map();
-      for (const x of rest) { const k = x.kind === 'plan' ? 'plan' : String(x.project_id); if (!by.has(k)) by.set(k, { key: k, head: x.kind === 'plan' ? t('nc_plan') : x.project, items: [] }); by.get(k).items.push(x); }
+      for (const x of rest) { const k = x.kind === 'plan' || x.kind === 'org' ? x.kind : String(x.project_id); if (!by.has(k)) by.set(k, { key: k, head: titleOf(x), items: [] }); by.get(k).items.push(x); }
       out.push(...by.values()); // each section starts with its newest notification, so the sections are newest first too
     } else if (rest.length) out.push({ key: 'all', head: pins.length ? t('nc_all') : '', items: rest });
     return out;
@@ -146,11 +160,12 @@
   function listHtml() {
     const tabs = FILTERS.map(([k, key]) => {
       const n = k === 'all' ? S.items.length : k === 'unread' ? S.unread : S.items.filter((x) => x.kind === k).length;
+      if (k === 'org' && !n && S.filter !== 'org') return ''; // only people who act on an organization get this tab
       return `<button class="ib-tab${S.filter === k ? ' on' : ''}" type="button" role="tab" aria-selected="${S.filter === k}" data-filter="${k}">${esc(t(key))}${n ? `<span class="ib-n">${n}</span>` : ''}</button>`;
     }).join('');
     const item = (x) => {
       const sel = String(x.id) === String(S.sel);
-      return `<div class="ib-w${sel ? ' sel' : ''}"><button class="ib-item${x.read ? '' : ' unread'}${sel ? ' sel' : ''}" type="button" role="option" aria-selected="${sel}" data-id="${esc(x.id)}"><span class="nc-ic ${warn(x) ? 'warn' : ''}">${icon(warn(x) ? 'alert' : 'spark')}</span><span class="nc-text"><b>${esc(titleOf(x))}</b><span class="small muted">${esc(textOf(x))}</span></span><span class="ib-side"><span class="small faint">${esc(ago(x.at))}</span>${x.pinned ? `<span class="ib-pinmark" role="img" aria-label="${esc(t('nc_pinned'))}">${icon('pin')}</span>` : x.read ? '' : `<span class="nc-dot" role="img" aria-label="${esc(t('nc_unread_dot'))}"></span>`}</span></button><span class="ib-quick"><button class="btn ghost icon sm${x.pinned ? ' on' : ''}" type="button" data-act="${x.pinned ? 'unpin' : 'pin'}" data-id="${esc(x.id)}" aria-pressed="${!!x.pinned}" aria-label="${esc(t(x.pinned ? 'nc_unpin' : 'nc_pin'))}" data-tip="${esc(t(x.pinned ? 'nc_unpin' : 'nc_pin'))}">${icon('pin')}</button><button class="btn ghost icon sm" type="button" data-act="del" data-id="${esc(x.id)}" aria-label="${esc(t('nc_dismiss'))}" data-tip="${esc(t('nc_dismiss'))}">${icon('trash')}</button></span></div>`;
+      return `<div class="ib-w${sel ? ' sel' : ''}"><button class="ib-item${x.read ? '' : ' unread'}${sel ? ' sel' : ''}" type="button" role="option" aria-selected="${sel}" data-id="${esc(x.id)}"><span class="nc-ic ${warn(x) ? 'warn' : ''}">${icon(kindIcon(x))}</span><span class="nc-text"><b>${esc(titleOf(x))}</b><span class="small muted">${esc(textOf(x))}</span></span><span class="ib-side"><span class="small faint">${esc(ago(x.at))}</span>${x.pinned ? `<span class="ib-pinmark" role="img" aria-label="${esc(t('nc_pinned'))}">${icon('pin')}</span>` : x.read ? '' : `<span class="nc-dot" role="img" aria-label="${esc(t('nc_unread_dot'))}"></span>`}</span></button><span class="ib-quick"><button class="btn ghost icon sm${x.pinned ? ' on' : ''}" type="button" data-act="${x.pinned ? 'unpin' : 'pin'}" data-id="${esc(x.id)}" aria-pressed="${!!x.pinned}" aria-label="${esc(t(x.pinned ? 'nc_unpin' : 'nc_pin'))}" data-tip="${esc(t(x.pinned ? 'nc_unpin' : 'nc_pin'))}">${icon('pin')}</button><button class="btn ghost icon sm" type="button" data-act="del" data-id="${esc(x.id)}" aria-label="${esc(t('nc_dismiss'))}" data-tip="${esc(t('nc_dismiss'))}">${icon('trash')}</button></span></div>`;
     };
     const groups = layout();
     const body = groups.length ? groups.map((g) => `${g.head ? `<div class="ib-grp"><span>${esc(g.head)}</span><span class="ib-n">${g.items.length}</span></div>` : ''}${g.items.map(item).join('')}`).join('') : `<div class="ib-empty muted small">${icon('check')}<span>${esc(S.items.length ? t('nc_none_filter') : t('nc_none'))}</span></div>`;
@@ -166,11 +181,57 @@
     const cur = x.currency || '';
     return `<div class="ib-row" data-item="${x.item_id}"><div class="ib-row-main"><div class="ib-row-t">${esc(x.title)}</div><div class="small muted ib-row-m">${late}<span>${esc(t('nc_due', { d: day(x.due) }))}</span></div></div>${x.amount != null ? `<div class="ib-amt">${esc(PM.money(x.amount, cur))}</div>` : ''}<div class="ib-acts"><button class="btn sm good" type="button" data-act="paid" data-item="${x.item_id}">${icon('coin')}${esc(t('nc_paid'))}</button><button class="btn sm tonal" type="button" data-act="invoiced" data-item="${x.item_id}">${esc(t('nc_invoiced'))}</button><button class="btn sm ghost" type="button" data-act="move" data-item="${x.item_id}">${icon('cal')}${esc(t('nc_move'))}</button></div></div>`;
   }
+  // The organization notification: one section per kind of item, each row with the action that clears it.
+  const ORG_SECTIONS = [['unplaced', 'nc_o_unplaced'], ['no_manager', 'nc_o_no_manager'], ['handover', 'nc_o_handover'], ['red', 'nc_o_red']];
+  function orgRowHtml(r, D) {
+    const opts = (rows, label) => `<option value="">${esc(label)}</option>${rows.map((o) => `<option value="${esc(o.v)}">${esc(o.n)}</option>`).join('')}`;
+    const mgrs = D.managers.map((m) => ({ v: m.user_id, n: m.name }));
+    const noPm = `<span class="small muted">${esc(t('nc_o_no_pm'))} <a href="#/settings/org/${D.org_id}/people">${esc(t('nc_o_invite'))}</a></span>`;
+    const pick = (kind, id, label) => `<select class="ib-sel" data-o="${kind}" data-id="${esc(id)}" aria-label="${esc(label + ': ' + (r.title || ''))}">${opts(kind === 'prog' ? D.programs.map((g) => ({ v: g.id, n: g.name })) : mgrs, label)}</select>`;
+    const by = r.manager ? `<span>${esc(t('nc_assignee'))}: ${esc(r.manager)}</span>` : '';
+    let meta = '', acts = '';
+    if (r.type === 'unplaced') {
+      meta = by;
+      acts = D.programs.length ? pick('prog', r.project_id, t('nc_o_pick_program')) : `<span class="small muted">${esc(t('nc_o_no_program'))} <a href="#/organization/${D.org_id}/structure">${esc(t('nc_o_add_program'))}</a></span>`;
+    } else if (r.type === 'no_manager') {
+      acts = mgrs.length ? pick('mgr', r.project_id, t('nc_o_pick_manager')) : noPm;
+    } else if (r.type === 'handover') {
+      meta = r.from ? `<span>${esc(t('nc_o_from', { name: r.from }))}</span>` : '';
+      acts = mgrs.length ? pick('ho', r.handover_id, t('nc_o_hand_to')) : noPm;
+    } else {
+      meta = `<span class="chip red">${icon('alert')}${esc(t('nc_o_off_track'))}</span>${r.progress != null ? `<span>${esc(t('nc_o_progress', { n: r.progress }))}</span>` : ''}${by}`;
+      acts = `<a class="btn sm tonal" href="#/p/${r.project_id}/overview">${icon('folder')}${esc(t('nc_open_project'))}</a>`;
+    }
+    return `<div class="ib-row"><div class="ib-row-main"><div class="ib-row-t">${esc(r.title || '')}</div>${meta ? `<div class="small muted ib-row-m">${meta}</div>` : ''}</div><div class="ib-acts">${acts}</div></div>`;
+  }
+  function orgBody(D) {
+    D = Object.assign({ entries: [], programs: [], managers: [] }, D);
+    const secs = ORG_SECTIONS.map(([type, key]) => {
+      const rows = D.entries.filter((r) => r.type === type);
+      if (!rows.length) return '';
+      return `<div class="ib-grp ib-osec"><span>${esc(t(key))}</span><span class="ib-n">${rows.length}</span></div><div class="ib-rows">${rows.map((r) => orgRowHtml(r, D)).join('')}</div>`;
+    }).join('');
+    return `<p class="muted small ib-sub">${esc(t('nc_org_sub'))}</p>${secs || `<div class="ib-empty muted small">${icon('check')}<span>${esc(t('nc_gone'))}</span></div>`}`;
+  }
+  // A choice in a row saves at once. The row leaves while the save runs and comes back if the server says no.
+  async function orgAct(sel) {
+    const D = E.data; if (!D || !sel.value) return;
+    const kind = sel.dataset.o, id = sel.dataset.id, val = Number(sel.value), wid = D.org_id;
+    const type = kind === 'prog' ? 'unplaced' : kind === 'mgr' ? 'no_manager' : 'handover';
+    const drop = (z) => z.type === type && String(kind === 'ho' ? z.handover_id : z.project_id) === String(id);
+    const call = kind === 'prog' ? () => PM.api('PUT', `/api/orgs/${wid}/projects/${id}/program`, { program_id: val })
+      : kind === 'mgr' ? () => PM.api('PUT', `/api/orgs/${wid}/projects/${id}/manager`, { user_id: val })
+        : () => PM.api('POST', `/api/orgs/${wid}/handovers/${id}/transfer`, { user_id: val });
+    E.data = Object.assign({}, D, { entries: D.entries.filter((z) => !drop(z)) }); repaint();
+    try { await call(); } catch (e) { E.data = D; repaint(); PM.toast(e.message || t('nc_failed'), 'err'); return; }
+    PM.toast(t('nc_saved'), 'ok');
+    afterAction();
+  }
   function detailHtml() {
     const x = current();
     if (!x) return `<div class="ib-blank muted">${icon('bell')}<p>${esc(t('nc_pick'))}</p></div>`;
     const back = `<button class="btn sm ghost ib-back" type="button" data-act="back">${icon('chev_l')}${esc(t('nc_back'))}</button>`;
-    const head = `<header class="ib-dh">${back}<div class="ib-dt"><span class="nc-ic lg ${warn(x) ? 'warn' : ''}">${icon(warn(x) ? 'alert' : 'spark')}</span><div class="nc-text"><h2>${esc(titleOf(x))}</h2><span class="muted">${esc(textOf(x))}</span><span class="small faint">${esc(ago(x.at))}</span></div></div><div class="ib-dtools">${x.kind === 'plan' ? '' : `<a class="btn sm ghost" href="#/p/${x.project_id}">${icon('folder')}${esc(t('nc_open_project'))}</a>`}<button class="btn sm ghost${x.pinned ? ' on' : ''}" type="button" data-act="${x.pinned ? 'unpin' : 'pin'}" data-id="${esc(x.id)}" aria-pressed="${!!x.pinned}">${icon('pin')}${esc(t(x.pinned ? 'nc_unpin' : 'nc_pin'))}</button><button class="btn sm ghost" type="button" data-act="del" data-id="${esc(x.id)}">${icon('trash')}${esc(t('nc_dismiss'))}</button></div></header>`;
+    const head = `<header class="ib-dh">${back}<div class="ib-dt"><span class="nc-ic lg ${warn(x) ? 'warn' : ''}">${icon(kindIcon(x))}</span><div class="nc-text"><h2>${esc(titleOf(x))}</h2><span class="muted">${esc(textOf(x))}</span><span class="small faint">${esc(ago(x.at))}</span></div></div><div class="ib-dtools">${x.kind === 'plan' ? '' : x.kind === 'org' ? `<a class="btn sm ghost" href="${orgLink(x)}">${icon('cols')}${esc(t('nc_open_structure'))}</a>` : `<a class="btn sm ghost" href="#/p/${x.project_id}">${icon('folder')}${esc(t('nc_open_project'))}</a>`}<button class="btn sm ghost${x.pinned ? ' on' : ''}" type="button" data-act="${x.pinned ? 'unpin' : 'pin'}" data-id="${esc(x.id)}" aria-pressed="${!!x.pinned}">${icon('pin')}${esc(t(x.pinned ? 'nc_unpin' : 'nc_pin'))}</button><button class="btn sm ghost" type="button" data-act="del" data-id="${esc(x.id)}">${icon('trash')}${esc(t('nc_dismiss'))}</button></div></header>`;
     if (x.kind === 'plan') {
       let pct = null; try { pct = PM.billing && PM.billing.info ? Math.min(100, Math.round(PM.billing.info().pct)) : null; } catch (e) { pct = null; }
       const meter = pct == null ? '' : `<div class="nc-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(t('nc_tokens'))}"><i style="width:${pct}%"></i></div><span class="small muted">${esc(t('nc_tokens'))}: ${pct}%</span>`;
@@ -179,6 +240,7 @@
     let body;
     if (E.state === 'loading' && !E.data) body = `<div class="ib-skel" role="status" aria-label="${esc(t('nc_loading'))}"><i></i><i></i><i></i></div>`;
     else if (E.state === 'error' && !E.data) body = `<div class="ib-empty muted small"><span>${esc(t('nc_detail_failed'))}</span><button class="btn sm" type="button" data-act="retry">${icon('refresh')}${esc(t('nc_retry'))}</button></div>`;
+    else if (x.kind === 'org') body = orgBody(E.data || { entries: [] });
     else {
       const all = (E.data && E.data.entries) || [];
       const list = S.more ? all : all.slice(0, 5); // lists show five rows and a toggle
@@ -225,6 +287,9 @@
   async function afterAction() {
     const id = S.sel;
     await Promise.all([id ? loadEntries(id, true) : null, load(true)]);
+    // the action changed the condition, so the server marked it unread again. The person is looking at it, so it stays read.
+    const cur = current();
+    if (cur && !cur.read) { S.items = S.items.map((i) => (i.id === cur.id ? Object.assign({}, i, { read: true }) : i)); S.unread = S.items.filter((i) => !i.read).length; PM.api('POST', '/api/notifications/read', { id: cur.id }).catch(() => {}); paintBell(); repaint(); }
     if (S.sel && !current()) {
       const rows = shown();
       select(rows.length ? rows[0].id : null);
@@ -313,6 +378,7 @@
     PM.shell('notifications', `<div class="page ib-page" id="inboxPage"><div class="page-head"><h1>${esc(t('nc_title'))}</h1><button class="btn sm" type="button" data-all hidden>${esc(t('nc_mark_all'))}</button></div><div class="card flat flush ib"><section class="ib-list" aria-label="${esc(t('nc_list'))}"></section><section class="ib-detail" aria-label="${esc(t('nc_detail'))}" aria-live="polite"></section></div></div>`);
     host = document.getElementById('inboxPage');
     host.addEventListener('click', onClick); host.addEventListener('keydown', onKey);
+    host.addEventListener('change', (e) => { const sel = e.target.closest && e.target.closest('select[data-o]'); if (sel) orgAct(sel); });
     if (S.ok === null || Date.now() - S.at > 25000) await load(true);
     if (!S.ok) { host.querySelector('.ib').innerHTML = `<div class="ib-blank muted">${icon('bell')}<p>${esc(t('nc_off'))}</p></div>`; return; }
     const first = want && S.items.find((x) => String(x.id) === String(want)) || (S.sel && current()) || null;
