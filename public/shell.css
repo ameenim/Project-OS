@@ -34,7 +34,7 @@
 .sidebar .nav .nl { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sidebar .nt-count, .sidebar .sp-badge { margin-inline-start: auto; }
 .nav-h { padding: 18px 10px 6px; color: var(--muted); font-size: var(--fs-small); font-weight: var(--fw-head); }
-.nav-recent a { font-weight: var(--fw) !important; }
+.sidebar .nav-recent a { font-weight: var(--fw); }
 .nav-recent .pdot { width: 8px; height: 8px; margin-inline: 5px; border-radius: 50%; flex: none; }
 .sidebar .spacer { flex: 1; min-height: 12px; }
 .nav-foot { padding-top: 8px; border-top: 1px solid var(--border); margin: 0 -10px; padding-inline: 10px; }
