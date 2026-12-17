@@ -33,6 +33,8 @@ before(async () => {
   admin = await s.user('Admin'); pmo = await s.user('Pmo'); pm = await s.user('Pm'); viewer = await s.user('Viewer'); auditor = await s.user('Auditor'); outsider = await s.user('Outsider'); other = await s.user('Other');
   await s.project(admin.token, 'Tower');
   wid = (await s.call('POST', '/api/orgs/convert', { name: 'Acme' }, admin.token)).data.id;
+  // Auditors are an Enterprise plan feature, so Acme is on Enterprise.
+  assert.equal((await A('PUT', '/orgs/' + wid, { plan: 'enterprise' })).status, 200);
   await s.project(other.token, 'Other tower');
   wid2 = (await s.call('POST', '/api/orgs/convert', { name: 'Globex' }, other.token)).data.id;
   for (const [u, type] of [[pmo, 'pmo_director'], [pm, 'project_manager'], [viewer, 'viewer'], [auditor, 'auditor']]) {
