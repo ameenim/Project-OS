@@ -54,7 +54,7 @@ h3 { font-size: var(--fs-heading); font-weight:var(--fw-head); line-height: 1.35
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight:var(--fw); font-size: 17px; white-space: nowrap; }
 .brand img { width: 34px; height: 34px; transition: transform .25s var(--ease); }
 .scrolled .brand img { transform: scale(.9); }
-.brand b { color: var(--violet); font-weight:var(--fw); }
+.brand b { color: var(--logo-ai); font-weight:var(--fw); }
 .nav { display: flex; gap: 2px; margin-inline: auto; }
 .nav a { padding: 8px 12px; border-radius: var(--r-s); color: var(--muted); text-decoration: none; font-size: 14px; font-weight:var(--fw); transition: background .15s, color .15s; }
 .nav a:hover { background: var(--surface-2); color: var(--text); }
@@ -346,7 +346,7 @@ h3 { font-size: var(--fs-heading); font-weight:var(--fw-head); line-height: 1.35
 .auth { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); min-height: 100vh; min-height: 100dvh; }
 .auth-art { position: relative; overflow: hidden; background: var(--cta-grad); color: var(--white); padding: clamp(28px, 4vw, 56px); display: flex; flex-direction: column; gap: 28px; justify-content: space-between; padding-left: max(24px, env(safe-area-inset-left, 0px)); }
 .auth-art .brand { color: var(--white); }
-.auth-art .brand b { color: var(--on-dark-accent); }
+.auth-art .brand b { color: var(--logo-ai-dark); }
 .auth-art h2 { color: var(--white); font-size: clamp(26px, 3vw, 38px); max-width: 16ch; }
 .auth-art p { color: rgba(255, 255, 255, .88); max-width: 40ch; }
 .auth-art ul { display: flex; flex-direction: column; gap: 12px; }

@@ -2,7 +2,7 @@
 (function () {
   const PM = window.PM;
 
-  const SWATCHES = [['brand_c_blue', '#3B82F6'], ['brand_c_violet', '#8B5CF6'], ['brand_c_ai_light', '#7C3AED'], ['brand_c_ai_dark', '#A78BFA'], ['brand_c_ink', '#10172B'], ['brand_c_night', '#0B1020']];
+  const SWATCHES = [['brand_c_navy', '#0E1A33'], ['brand_c_mint', '#5EEAD4'], ['brand_c_blue', '#2456E6'], ['brand_c_ink', '#10172B'], ['brand_c_night', '#0B1020']];
   const THRESHOLD = 220;
 
   function html() {

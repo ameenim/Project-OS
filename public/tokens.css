@@ -24,10 +24,10 @@
   /* status: green is good, amber is watch, red is late or destructive, violet is AI */
   --success: #12784a; --success-soft: #e3f5ec; --warning: #955300; --warning-soft: #fdf1db; --danger: #c0303b; --danger-soft: #fde8ea;
   --violet: #6b4fd1; --violet-soft: #efeafd;
-  --logo-ai: #7c3aed;
+  --logo-ai: #2456e6; --logo-c: #0e1a33; --logo-i: #ffffff; --logo-a: #5eead4;
   --on-solid: #ffffff; /* text on a solid status fill */
   /* fixed colors that never change with the theme: brand panels, paper previews and dark hero surfaces */
-  --white: #ffffff; --ink: #10172b; --night: #0b1020; --night-2: #151b2c; --night-muted: #a5afc8; --night-ink: #e8ecf8; --logo-ai-light: #7c3aed; --logo-ai-dark: #a78bfa; --on-dark-accent: #d8ccff; --doc-head: #1f3a5f;
+  --white: #ffffff; --ink: #10172b; --night: #0b1020; --night-2: #151b2c; --night-muted: #a5afc8; --night-ink: #e8ecf8; --logo-ai-light: #2456e6; --logo-ai-dark: #5eead4; --on-dark-accent: #d8ccff; --doc-head: #1f3a5f;
   --paper: #ffffff; --paper-2: #f4f5fa; --paper-ink: #222a3b; --paper-muted: #525c75; --paper-line: #dde1ea;
   --grad: var(--primary); --cta-grad: #1f2f55;
   --scrim: rgba(15, 22, 45, .45);
@@ -57,7 +57,7 @@
     --text: #e8ecf8; --muted: #a3adc6; --faint: #929dba;
     --primary: #86a2ff; --primary-600: #a3b9ff; --primary-soft: #1b2850; --on-primary: #0b1020;
     --success: #4fd196; --success-soft: #12301f; --warning: #f4b95a; --warning-soft: #35270f; --danger: #ff8187; --danger-soft: #3a1519;
-    --violet: #b9a3ff; --violet-soft: #251a4a; --logo-ai: #a78bfa;
+    --violet: #b9a3ff; --violet-soft: #251a4a; --logo-ai: #5eead4; --logo-c: #ffffff; --logo-i: #0e1a33; --logo-a: #2456e6;
     --scrim: rgba(3, 6, 15, .6); --on-solid: #0b1020;
     --track: #26304a; --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500;
     --g-todo: #8c98b6; --g-prog: #5b8cff; --g-done: #38b27f; --g-late: #ef6a5d; --g-sum: #8fa6dd; --g-crit: #f5a04a; --g-ms: #a08cf5;
@@ -71,7 +71,7 @@
   --text: #e8ecf8; --muted: #a3adc6; --faint: #929dba;
   --primary: #86a2ff; --primary-600: #a3b9ff; --primary-soft: #1b2850; --on-primary: #0b1020;
   --success: #4fd196; --success-soft: #12301f; --warning: #f4b95a; --warning-soft: #35270f; --danger: #ff8187; --danger-soft: #3a1519;
-  --violet: #b9a3ff; --violet-soft: #251a4a; --logo-ai: #a78bfa;
+  --violet: #b9a3ff; --violet-soft: #251a4a; --logo-ai: #5eead4; --logo-c: #ffffff; --logo-i: #0e1a33; --logo-a: #2456e6;
   --scrim: rgba(3, 6, 15, .6); --on-solid: #0b1020;
   --track: #26304a; --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500;
   --g-todo: #8c98b6; --g-prog: #5b8cff; --g-done: #38b27f; --g-late: #ef6a5d; --g-sum: #8fa6dd; --g-crit: #f5a04a; --g-ms: #a08cf5;

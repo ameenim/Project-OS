@@ -18,7 +18,7 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .shell { display: grid; grid-template-columns: 236px 1fr; height: 100%; }
 .sidebar { background: var(--surface); border-inline-end: 1px solid var(--border); display: flex; flex-direction: column; padding: 14px 12px; gap: 4px; overflow: auto; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; font-weight:var(--fw); font-size: var(--fs-heading); letter-spacing: -.2px; }
-.brand .logo { width: 30px; height: 30px; border-radius: var(--r-s); background: var(--primary); display: grid; place-items: center; color: var(--on-primary); }
+.brand .logo { width: 30px; height: 30px; display: grid; place-items: center; }
 .nav-title { font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 14px 10px 4px; }
 .nav a, .nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r-s); color: var(--text); background: none; border: 0; cursor: pointer; text-align: start; text-decoration: none; }
 .nav a:hover, .nav button:hover { background: var(--surface-2); text-decoration: none; }
@@ -754,8 +754,8 @@ h1 { font-size: var(--fs-title); } h2, h3 { font-size: var(--fs-heading); } h4 {
 .lg-page .lg-lead { margin: 0 0 4px; max-width: 70ch; }
 .lg-hint { margin: 0 0 12px; max-width: 70ch; }
 .lg-panel { margin: 0; border: 1px solid var(--border); border-radius: var(--r-m); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.lg-panel.light { background: var(--white); color: var(--ink); --logo-ai: var(--logo-ai-light); }
-.lg-panel.dark { background: var(--night); color: var(--night-ink); --logo-ai: var(--logo-ai-dark); }
+.lg-panel.light { background: var(--white); color: var(--ink); --logo-ai: var(--logo-ai-light); --logo-c: #0e1a33; --logo-i: #ffffff; --logo-a: #5eead4; }
+.lg-panel.dark { background: var(--night); color: var(--night-ink); --logo-ai: var(--logo-ai-dark); --logo-c: #ffffff; --logo-i: #0e1a33; --logo-a: #2456e6; }
 .lg-stage { display: grid; place-items: center; padding: 28px 24px; min-height: 140px; }
 .lg-stage .lg-svg.sz-full { width: min(100%, 420px); height: auto; }
 .lg-stage .lg-svg.sz-stacked { width: min(100%, 280px); height: auto; }

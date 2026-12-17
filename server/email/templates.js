@@ -218,7 +218,7 @@ function layout(spec, ctx) {
   const lang = ctx.lang, L = S[lang], rtl = lang === 'ar', dir = rtl ? 'rtl' : 'ltr', align = rtl ? 'right' : 'left';
   const color = hexOk(ctx.brandColor);
   const font = "-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans Arabic',Tahoma,sans-serif";
-  const logo = ctx.siteUrl ? `<img src="${h(ctx.siteUrl)}/brand/mark-512.png" width="32" height="32" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:8px">` : '';
+  const logo = ctx.siteUrl ? `<img src="${h(ctx.siteUrl)}/brand/mark-512.png" width="32" height="32" alt="" style="display:inline-block;vertical-align:middle;border:0">` : '';
   const p = (t) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#2b3350">${h(t)}</p>`;
   const rows = (spec.rows || []).length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6e9f1;border-radius:10px;border-collapse:separate;margin:6px 0 20px">${spec.rows.map((r, i) => `<tr><td style="padding:10px 14px;font-size:13px;color:#5d6882;width:34%;text-align:${align};vertical-align:top;${i ? 'border-top:1px solid #eef0f6' : ''}">${h(r[0])}</td><td style="padding:10px 14px;font-size:14px;color:#14192d;text-align:${align};${i ? 'border-top:1px solid #eef0f6' : ''}">${h(r[1])}</td></tr>`).join('')}</table>` : '';
   const quote = spec.quote ? `<div style="margin:6px 0 18px;padding:12px 14px;background:#f6f8fc;border-${rtl ? 'right' : 'left'}:3px solid ${color};border-radius:6px"><div style="font-size:12px;color:#5d6882;margin-bottom:4px">${h(spec.quote.label)}</div><div style="font-size:14px;line-height:1.55;color:#14192d;white-space:pre-line">${h(spec.quote.text)}</div></div>` : '';
