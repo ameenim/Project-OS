@@ -38,7 +38,7 @@
     tour_new_t: 'Create a project', tour_new_b: 'Name it, attach the contract or proposal, and the AI builds a first draft of your plan for you to review.',
 
     tour_account_t: 'Settings', tour_account_b: 'Update your details, connect Jira and email, and replay this tour any time.',
-    tour_prefs_t: 'Language and appearance', tour_prefs_b: 'Switch between English and Arabic, and between light and dark mode.',
+    tour_prefs_t: 'Language and appearance', tour_prefs_b: 'Open your account menu to switch between English and Arabic, and between light and dark mode.',
     tour_end_t: 'You are ready to go', tour_end_b: 'Create your first project, or explore the demo project first.', tour_create: 'Create a project', tour_explore: 'Explore the demo',
     rb_label: 'Plan and token usage', rb_trial: 'Free trial ends in {days}', rb_sub: 'Subscription ends in {days}', rb_trial_over: 'Your free trial has ended', rb_sub_over: 'Your subscription has ended',
     rb_tokens: 'Tokens', rb_tokens_of: '{used} of {limit}', rb_tokens_tip: 'Tokens are used when the AI reads documents, writes reports and answers messages. Your {limit} tokens reset each month.',
@@ -80,7 +80,7 @@
     tour_new_t: 'إنشاء مشروع', tour_new_b: 'سمّه وأرفق العقد أو العرض، ثم يجهز الذكاء الاصطناعي مسودة أولى لخطتك لتراجعها.',
 
     tour_account_t: 'الإعدادات', tour_account_b: 'حدّث بياناتك واربط Jira والبريد الإلكتروني وأعد هذه الجولة في أي وقت.',
-    tour_prefs_t: 'اللغة والمظهر', tour_prefs_b: 'بدّل بين العربية والإنجليزية وبين الوضع الفاتح والداكن.',
+    tour_prefs_t: 'اللغة والمظهر', tour_prefs_b: 'افتح قائمة حسابك للتبديل بين العربية والإنجليزية وبين الوضع الفاتح والداكن.',
     tour_end_t: 'أنت جاهز', tour_end_b: 'أنشئ أول مشروع، أو استكشف المشروع التجريبي أولا.', tour_create: 'إنشاء مشروع', tour_explore: 'استكشاف المشروع التجريبي',
     rb_label: 'الباقة واستهلاك الرموز', rb_trial: 'تنتهي التجربة المجانية بعد {days}', rb_sub: 'ينتهي الاشتراك بعد {days}', rb_trial_over: 'انتهت تجربتك المجانية', rb_sub_over: 'انتهى اشتراكك',
     rb_tokens: 'الرموز', rb_tokens_of: '{used} من {limit}', rb_tokens_tip: 'تُستهلك الرموز عندما يقرأ الذكاء الاصطناعي المستندات ويكتب التقارير ويجيب عن الرسائل. تتجدد رموزك البالغة {limit} كل شهر.',
@@ -389,7 +389,7 @@
     { sel: '.nav > a[href="#/calendar"]', k: 'calendar', side: true },
     { sel: '#newProj', k: 'new' },
     { sel: '#navSettings', k: 'account', side: true },
-    { sel: '.side-prefs', k: 'prefs', side: true },
+    { sel: '#tbMe', k: 'prefs' },
   ];
   let tourEl = null;
   async function tour() {
