@@ -153,7 +153,7 @@ class OrgLogos {
         ON CONFLICT (workspace_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, width = EXCLUDED.width, height = EXCLUDED.height, bytes = EXCLUDED.bytes, ai_fixed = EXCLUDED.ai_fixed, updated_by = EXCLUDED.updated_by, updated_at = now()`,
       [Number(wid), c.mime, c.data, c.width, c.height, c.bytes, !!aiFixed, actorId || null]);
     } catch (e) {
-      if (/org_logos/.test(e.message) && /exist/i.test(e.message)) throw err(503, 'Organization logos are not ready on this server yet. Publish the app again so the database gets the new table.');
+      if (/org_logos/.test(e.message) && /exist/i.test(e.message)) throw Object.assign(err(503, 'Organization logos are not ready on this server yet. Publish the app again so the database gets the new table.'), { expose: true });
       throw e;
     }
     return this.get(wid);
