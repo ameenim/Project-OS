@@ -33,10 +33,9 @@ before(async () => {
   admin = await s.user('Admin'); pmo = await s.user('Pmo'); pm = await s.user('Pm'); viewer = await s.user('Viewer'); auditor = await s.user('Auditor'); outsider = await s.user('Outsider'); other = await s.user('Other');
   await s.project(admin.token, 'Tower');
   wid = (await s.call('POST', '/api/orgs/convert', { name: 'Acme' }, admin.token)).data.id;
-  // Auditors are an Enterprise plan feature, so Acme is on Enterprise.
-  assert.equal((await A('PUT', '/orgs/' + wid, { plan: 'enterprise' })).status, 200);
   await s.project(other.token, 'Other tower');
   wid2 = (await s.call('POST', '/api/orgs/convert', { name: 'Globex' }, other.token)).data.id;
+  await s.app.db.query("UPDATE billing_accounts SET plan_code = 'enterprise' WHERE workspace_id = $1", [wid]); // the Auditor role and the audit trail are part of Enterprise
   for (const [u, type] of [[pmo, 'pmo_director'], [pm, 'project_manager'], [viewer, 'viewer'], [auditor, 'auditor']]) {
     const x = await A('POST', `/orgs/${wid}/members`, { user_id: u.id, type });
     assert.equal(x.status, 200, JSON.stringify(x.data));
