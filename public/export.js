@@ -699,7 +699,13 @@
       if (brand) {
         const bl = await brandLogo(brand.logo);
         logo = bl; mark = bl; client = bl ? null : await clientLogo(g.meta);
-      } else [logo, mark, client] = await Promise.all([asset('brand/full-light.png'), asset('brand/mark-512.png'), clientLogo(g.meta)]);
+      } else {
+        [logo, mark, client] = await Promise.all([asset('brand/full-light.png'), asset('brand/mark-512.png'), clientLogo(g.meta)]);
+        // the organization logo takes the place of the Project OS logo. A client template or a page layout logo still wins.
+        const org = PM.brand && PM.brand.current ? PM.brand.current() : null;
+        const ol = org && PM.orgLogo ? await PM.orgLogo.asPng(org.logo) : null;
+        if (ol) { logo = ol; mark = ol; P.brandName = org.name || P.brandName; }
+      }
       const lg = P.layout && P.layout.logoImg ? await brandLogo(P.layout.logoImg) : null;
       if (lg) { logo = lg; mark = lg; client = null; }
       let blob;

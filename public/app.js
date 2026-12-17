@@ -415,10 +415,19 @@
   }
   function paintOrgBadge() { $$('[data-org-badge]').forEach((b) => { b.textContent = S.orgBadge || ''; b.hidden = !S.orgBadge; b.className = S.orgBadge ? 'badge-count' : ''; }); }
   PM.orgBadge = { refresh: refreshOrgBadge };
+  // The organization logo takes the place of the Project OS mark and name at the top of the side menu. Without one, or outside an
+  // organization, Project OS is shown. paint() swaps it in place after an Admin changes the logo.
+  const orgBrand = () => { const b = S.status && S.status.org_brand; return b && b.logo ? b : null; };
+  const brandInner = () => { const b = orgBrand(); return b ? `<div class="org-logo" data-tip="${esc(b.name)}"><img src="${esc(b.logo)}" alt="${esc(b.name)}" decoding="async"></div>` : `<div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span>`; };
+  PM.brand = {
+    current: orgBrand,
+    set(wid, logo) { const b = S.status && S.status.org_brand; if (b && Number(b.id) === Number(wid)) { b.logo = logo || null; this.paint(); } },
+    paint() { const el = $('.sidebar .brand'); if (!el) return; const hide = $('#navHide', el); el.innerHTML = brandInner(); if (hide) el.appendChild(hide); el.classList.toggle('org-brand', !!orgBrand()); },
+  };
   function shell(active, content, projHead) {
     // organization roles decide which entries make sense. Viewer and Auditor only read, and an Auditor has no project work.
     const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor'), noThink = OR.length > 0 && OR.every((r) => ['viewer', 'auditor'].includes(r));
-    $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell"><aside class="sidebar"><div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button" aria-label="${t('nav_hide')}" title="${t('nav_hide')}">${icon('chev_l')}</button></div>
+    $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell"><aside class="sidebar"><div class="brand${orgBrand() ? ' org-brand' : ''}">${brandInner()}<button class="btn ghost icon sm" id="navHide" type="button" aria-label="${t('nav_hide')}" title="${t('nav_hide')}">${icon('chev_l')}</button></div>
       <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}<span class="grow">${t('nav_dashboard')}</span>${orgBadgeHtml()}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noThink ? '' : `<a href="#/agents" class="${active === 'agents' ? 'active' : ''}">${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a><a href="#/settings" id="navSettings" class="${active === 'settings' ? 'active' : ''}">${icon('gear')}${t('nav_settings')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
       <div class="spacer"></div>
       <div class="side-prefs">

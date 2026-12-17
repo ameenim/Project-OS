@@ -163,7 +163,7 @@
     const meta = g.meta || {};
     // A document made from a client template is drawn with the client's colors, fonts and logo.
     const brand = g.brand || null;
-    const logoSrc = () => (layout.logoImg ? layout.logoImg.dataUrl : brand ? (brand.logo ? brand.logo.dataUrl : null) : 'brand/full-light.png');
+    const logoSrc = () => (layout.logoImg ? layout.logoImg.dataUrl : brand ? (brand.logo ? brand.logo.dataUrl : null) : (PM.brand && PM.brand.current() ? PM.brand.current().logo : 'brand/full-light.png'));
     const logoImg = () => (logoSrc() ? `<img src="${logoSrc()}" alt="" class="lg">` : '');
     defaultInk = brand ? X.brandTokens(brand).text : '1B2437';
 
