@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     fv = pg.evaluate("(()=>{const e=document.activeElement; if(!e) return false; const s=getComputedStyle(e); return (s.outlineStyle!=='none' && parseFloat(s.outlineWidth)>0) || s.boxShadow!=='none'})()")
     rec('ACC-01 focus is visible', fv)
     # session expiry / logout then back
-    pg.click('#logoutBtn'); pg.wait_for_timeout(1500)
+    pg.click('#tbMe'); pg.click('#logoutBtn'); pg.wait_for_timeout(1500)
     rec('AUTH-08 logout leaves the app', 'app.html' not in pg.url, pg.url)
     pg.goto(BASE+'/app.html'); pg.wait_for_timeout(2000)
     rec('AUTH-08 app is not reachable after logout', 'login' in pg.url, pg.url)

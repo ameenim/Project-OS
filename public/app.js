@@ -13,6 +13,8 @@
     return s;
   };
   const ICONS = {
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 4M12 17.5h.01"/>',
+    sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     agent: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
@@ -383,15 +385,6 @@
     catch (e) { S.projectsOk = false; if (S.projectsAt === undefined) throw e; return false; }
   }
 
-  // The way back up for a project inside a program: Organization name / Program name. A person with an organization role gets a
-  // link to the Structure screen, a Project Manager sees the same words without a link.
-  function projCrumb(p) {
-    const o = p && p.org; if (!o || !o.program) return '';
-    const st = S.status || {}, OR = st.org_roles || [], link = st.org_id && OR.some((r) => r !== 'project_manager' && r !== 'auditor');
-    const org = st.org_id && Number(st.org_id) === Number(o.id) ? st.org_name : t('nav_org');
-    const part = (txt) => (link ? `<a href="#/organization/${o.id}/structure">${esc(txt)}</a>` : `<span>${esc(txt)}</span>`);
-    return `<nav class="proj-crumb small muted" aria-label="${esc(t('nav_org'))}">${part(org || t('nav_org'))} / ${part(o.program)}</nav>`;
-  }
   // ---------- organization menu ----------
   // A person with organization roles gets the Structure screen here, because it is daily work. People, integrations, the plan
   // and the other rules of the organization are settings and live in Settings (app_settings.js). What needs the person to act
@@ -405,47 +398,211 @@
   }
   // A change on the Structure screen can clear an organization notification, so the count is asked again.
   PM.orgBadge = { refresh: () => (PM.notify ? PM.notify.refresh() : undefined) };
+  // ---------- app frame: side menu and top bar ----------
+  // The side menu stays in place while the page scrolls. On a computer it has three states, remembered between visits:
+  // full, icons only (the arrow in the menu) and hidden (the panel button in the top bar, or the [ key). On a phone it is
+  // a drawer that the top bar button opens. The top bar says where you are, and holds search, Thinking, notifications and
+  // your account menu.
+  const NAV_KEY = 'pm_nav', RECENT_KEY = 'pm_recent';
+  const mob = () => window.matchMedia('(max-width: 820px)').matches;
+  const navMode = () => { try { const v = localStorage.getItem(NAV_KEY); return v === 'off' || v === 'hide' ? v : 'on'; } catch (e) { return 'on'; } };
+  const saveNav = (v) => { try { localStorage.setItem(NAV_KEY, v); } catch (e) { /* storage may be blocked */ } };
+  const recentIds = () => { try { const l = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(l) ? l.map(String) : []; } catch (e) { return []; } };
+  function noteRecent(id) { const l = [String(id), ...recentIds().filter((x) => x !== String(id))].slice(0, 8); try { localStorage.setItem(RECENT_KEY, JSON.stringify(l)); } catch (e) { /* ignore */ } }
+  // the projects opened last, topped up from the project list, open projects only
+  function recentProjects() {
+    const ps = (S.projects || []).filter((p) => p.status !== 'closed'), byId = new Map(ps.map((p) => [String(p.id), p]));
+    const out = recentIds().map((i) => byId.get(i)).filter(Boolean);
+    for (const p of ps) { if (out.length >= 4) break; if (!out.includes(p)) out.push(p); }
+    return out.slice(0, 4);
+  }
+  const ROLE_ORDER = [['admin', 'sh_role_admin'], ['pmo_director', 'sh_role_pmo'], ['program_manager', 'sh_role_program'], ['project_manager', 'sh_role_pm'], ['viewer', 'sh_role_viewer'], ['auditor', 'sh_role_auditor']];
+  const roleLabel = () => { const OR = (S.status && S.status.org_roles) || []; const r = ROLE_ORDER.find(([k]) => OR.includes(k)); return r ? t(r[1]) : ''; };
+  const orgHome = () => { const st = S.status || {}; return st.org_id && (st.org_roles || []).some((r) => r !== 'project_manager' && r !== 'auditor') ? `#/organization/${st.org_id}/structure` : ''; };
+  const initialsOf = (s) => String(s || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+  const PAGE_NAMES = { dash: 'sh_today', projects: 'nav_projects', calendar: 'nav_calendar', thinking: 'nav_thinking', agents: 'nav_agents', widgets: 'nav_widgets', notifications: 'nc_bell', settings: 'nav_settings', support: 'sh_help', organization: 'nav_org', org_structure: 'nav_org_structure' };
+  // Where you are: organization, then program and project, or the page you are on. A person with an organization role
+  // gets links to the Structure screen, a Project Manager sees the same words without a link.
+  function crumbs(active) {
+    const st = S.status || {}, items = [], home = orgHome(), p = S.project;
+    if (!active && p && /^#\/p\//.test(location.hash)) {
+      const o = p.org;
+      if (o && o.program) {
+        const link = home ? `#/organization/${o.id}/structure` : '';
+        items.push({ n: st.org_id && Number(st.org_id) === Number(o.id) ? st.org_name : t('nav_org'), h: link }, { n: o.program, h: link });
+      } else if (st.org_name) items.push({ n: st.org_name, h: home || '#/' });
+      items.push({ n: p.name });
+    } else {
+      if (st.org_name) items.push({ n: st.org_name, h: home || '#/' });
+      if (PAGE_NAMES[active]) items.push({ n: t(PAGE_NAMES[active]) });
+    }
+    if (!items.length) items.push({ n: t('app_name') });
+    const sep = `<span class="cr-sep" aria-hidden="true">${icon('chev_r', 'cr-chev')}</span>`;
+    return items.map((c, i) => {
+      const last = i === items.length - 1;
+      if (last) return `<span class="cr cr-now" aria-current="page"><i class="cr-lv" aria-hidden="true"></i><span class="cr-t">${esc(c.n)}</span></span>`;
+      return (c.h ? `<a class="cr" href="${c.h}">` : '<span class="cr">') + `<i class="cr-lv" aria-hidden="true"></i><span class="cr-t">${esc(c.n)}</span>` + (c.h ? '</a>' : '</span>') + sep;
+    }).join('');
+  }
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+
   function shell(active, content, projHead) {
     // organization roles decide which entries make sense. Viewer and Auditor only read, and an Auditor has no project work.
     const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor'), noThink = OR.length > 0 && OR.every((r) => ['viewer', 'auditor'].includes(r));
-    $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell"><aside class="sidebar"><div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button" aria-label="${t('nav_hide')}" title="${t('nav_hide')}">${icon('chev_l')}</button></div>
-      <nav class="nav">${noProj ? '' : `<a href="#/" class="${active === 'dash' ? 'active' : ''}">${icon('home')}${t('nav_dashboard')}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noThink ? '' : `<a href="#/thinking" class="${active === 'thinking' ? 'active' : ''}">${icon('spark')}${t('nav_thinking')}</a>`}${noThink ? '' : `<a href="#/agents" class="${active === 'agents' ? 'active' : ''}">${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('cal')}${t('nav_calendar')}</a>`}${noProj ? '' : `<a href="#/widgets" class="${active === 'widgets' ? 'active' : ''}">${icon('grid')}${t('nav_widgets')}</a>`}<span id="ntSlot" class="nt-slot"></span>${orgNav(active)}<a href="#/support" id="navSupport" class="${active === 'support' ? 'active' : ''}">${icon('life')}${t('nav_support')}</a><a href="#/settings" id="navSettings" class="${active === 'settings' ? 'active' : ''}">${icon('gear')}${t('nav_settings')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('gear')}${t('nav_admin')}</a>` : ''}</nav>
-      <div class="spacer"></div>
-      <div class="side-prefs">
-        <div class="pref"><span class="pref-ic">${icon(S.theme === 'dark' ? 'moon' : 'sun')}</span><span class="grow">${t('dark_mode')}</span><button type="button" class="tgl ${S.theme === 'dark' ? 'on' : ''}" id="themeBtn" role="switch" aria-checked="${S.theme === 'dark'}" aria-label="${t('dark_mode')}" data-tip="${t('dark_mode')}"><i>${icon(S.theme === 'dark' ? 'moon' : 'sun')}</i></button></div>
-        <div class="pref"><span class="pref-ic">${icon('globe')}</span><span class="grow">${t('language')}</span><button type="button" class="seg2" id="langBtn" aria-label="${t('language')}" data-tip="${t('language')}"><span class="${S.lang !== 'ar' ? 'on' : ''}">EN</span><span class="${S.lang === 'ar' ? 'on' : ''}">عربي</span></button></div>
-      </div>
-      <div class="user-row"><a class="user-chip grow" href="#/settings/profile" style="text-decoration:none;color:inherit">${avatarHtml(S.user)}<div class="grow" style="min-width:0"><div style="font-weight:var(--fw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.user.name)}</div><div class="small muted">${t('st_profile')}</div></div></a>
-        <button type="button" class="btn ghost icon" id="logoutBtn" aria-label="${t('sign_out')}" data-tip="${t('sign_out')}">${icon('logout')}</button></div></aside>
-      <main class="main" id="main">${projHead || ''}<div id="content">${content}</div></main></div>`;
-    // hide and show the side menu, remembered between visits
-    const shellEl = $('.shell'), mob = () => window.matchMedia('(max-width: 820px)').matches;
-    let navOff = false; try { navOff = localStorage.getItem('pm_nav') === 'off'; } catch (e) { /* storage may be blocked */ }
-    shellEl.classList.toggle('nav-off', navOff);
-    const fab = document.createElement('button');
-    fab.className = 'btn nav-fab'; fab.id = 'navShow'; fab.type = 'button'; fab.setAttribute('aria-label', t('nav_show')); fab.title = t('nav_show'); fab.innerHTML = icon('list');
-    shellEl.appendChild(fab);
-    // collapsed menu on desktop is an icon rail on the start side, labels become tooltips
+    const st = S.status || {}, home = orgHome(), cur = (k) => (active === k ? ' class="active" aria-current="page"' : '');
+    const curP = S.project && /^#\/p\//.test(location.hash) ? String(S.project.id) : '';
+    const recent = noProj ? [] : recentProjects();
+    const dot = (h) => `var(--${h === 'red' ? 'danger' : h === 'amber' ? 'warning' : 'success'})`;
+    const orgCard = st.org_name ? `<a class="org-card" href="${home || '#/settings/org'}" data-tip="${esc(st.org_name)}"><span class="org-mark" aria-hidden="true">${esc(initialsOf(st.org_name))}</span><span class="org-txt"><b>${esc(st.org_name)}</b>${roleLabel() ? `<small>${esc(roleLabel())}</small>` : ''}</span></a>` : '';
+    $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell">
+      <aside class="sidebar" id="sidebar" aria-label="${esc(t('sh_menu'))}">
+        <div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button">${icon('chev_l')}</button></div>
+        ${orgCard}
+        <nav class="nav nav-main" aria-label="${esc(t('sh_menu'))}">${noProj ? '' : `<a href="#/"${cur('dash')}>${icon('home')}${t('sh_today')}</a>`}<span id="ntSlot" class="nt-slot"></span>${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" ${active === 'projects' ? 'aria-current="page"' : ''} aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noProj ? '' : `<a href="#/calendar"${cur('calendar')}>${icon('cal')}${t('nav_calendar')}</a>`}${noThink ? '' : `<a href="#/agents"${cur('agents')}>${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/widgets"${cur('widgets')}>${icon('grid')}${t('nav_widgets')}</a>`}${orgNav(active)}</nav>
+        ${recent.length ? `<div class="nav-h">${t('nav_recent')}</div><nav class="nav nav-recent" aria-label="${esc(t('nav_recent'))}">${recent.map((p) => `<a href="#/p/${p.id}/overview" class="${curP === String(p.id) ? 'active' : ''}" ${curP === String(p.id) ? 'aria-current="page"' : ''}><span class="pdot" style="background:${dot(p.stats && p.stats.health)}" aria-hidden="true"></span><span class="nl">${esc(p.name)}</span></a>`).join('')}</nav>` : ''}
+        <div class="spacer"></div>
+        <nav class="nav nav-foot" aria-label="${esc(t('nav_settings'))}"><a href="#/settings" id="navSettings"${cur('settings')}>${icon('gear')}${t('nav_settings')}</a><a href="#/support" id="navSupport"${cur('support')}>${icon('help')}${t('sh_help')}</a>${S.user && S.user.is_super ? `<a href="/admin">${icon('lock')}${t('nav_admin')}</a>` : ''}</nav>
+      </aside>
+      <div class="nav-scrim" id="navScrim" aria-hidden="true"></div>
+      <div class="work">
+        <header class="topbar" id="topbar">
+          <button class="btn ghost icon tb-btn" id="navToggle" type="button" aria-controls="sidebar">${icon('sidebar')}</button>
+          <nav class="crumbs" aria-label="${esc(t('sh_where'))}">${crumbs(active)}</nav>
+          <div class="tb-tools">
+            <button class="tb-search" id="tbSearch" type="button" aria-label="${esc(t('sh_search'))}" aria-keyshortcuts="${isMac ? 'Meta+K' : 'Control+K'}">${icon('search')}<span class="tb-search-t">${t('sh_search')}</span><kbd>${isMac ? '⌘K' : 'Ctrl K'}</kbd></button>
+            ${noThink ? '' : `<a class="btn ghost icon tb-btn ${active === 'thinking' ? 'on' : ''}" href="#/thinking" id="tbThink" aria-label="${esc(t('nav_thinking'))}" data-tip="${esc(t('nav_thinking'))}" ${active === 'thinking' ? 'aria-current="page"' : ''}>${icon('spark')}</a>`}
+            <a class="btn ghost icon tb-btn" href="#/notifications" id="tbBell" aria-label="${esc(t('nc_bell'))}" data-tip="${esc(t('nc_bell'))}">${icon('bell')}<span class="tb-dot" hidden></span></a>
+            <button class="tb-me" id="tbMe" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('sh_account'))}" data-tip="${esc(S.user.name)}">${avatarHtml(S.user)}</button>
+          </div>
+        </header>
+        <main class="main" id="main">${projHead || ''}<div id="content">${content}</div></main>
+      </div></div>`;
+    const shellEl = $('.shell');
+    // menu labels sit in their own span so the icons only state can hide them and show them as tooltips
     $$('.nav > a, .nav-fly > a', shellEl).forEach((a) => { [...a.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).forEach((n) => { const sp = document.createElement('span'); sp.className = 'nl'; sp.textContent = n.textContent.trim(); a.replaceChild(sp, n); }); });
-    const hideBtn = $('#navHide');
-    const railTips = (off) => {
-      $$('.nav > a, .nav-fly > a', shellEl).forEach((a) => { if (off) a.setAttribute('data-tip', a.textContent.trim()); else a.removeAttribute('data-tip'); });
-      const user = $('.user-chip', shellEl); if (user) { if (off) user.setAttribute('data-tip', S.user.name); else user.removeAttribute('data-tip'); }
-      const lbl = t(off ? 'nav_show' : 'nav_hide'); hideBtn.setAttribute('aria-label', lbl); hideBtn.setAttribute('data-tip', lbl); hideBtn.removeAttribute('title');
-    };
-    const setNav = (off) => { if (mob()) { shellEl.classList.toggle('nav-open', !off); return; } shellEl.classList.toggle('nav-off', off); railTips(off); try { localStorage.setItem('pm_nav', off ? 'off' : 'on'); } catch (e) { /* ignore */ } };
-    fab.onclick = () => setNav(false);
-    hideBtn.onclick = () => setNav(mob() ? true : !shellEl.classList.contains('nav-off'));
-    railTips(shellEl.classList.contains('nav-off'));
-    $$('.sidebar a', shellEl).forEach((a) => a.addEventListener('click', () => shellEl.classList.remove('nav-open')));
+    paintNav(navMode());
+    $('#navHide').onclick = () => { if (mob()) return closeDrawer(); const m = navMode() === 'off' ? 'on' : 'off'; saveNav(m); paintNav(m); };
+    $('#navToggle').onclick = () => toggleNav();
+    $('#navScrim').onclick = () => closeDrawer();
+    $$('.sidebar a', shellEl).forEach((a) => a.addEventListener('click', () => closeDrawer(true)));
+    $('#tbSearch').onclick = () => openPalette();
+    $('#tbMe').onclick = (e) => { e.stopPropagation(); accountMenu(e.currentTarget); };
     projectFlyout();
-    // these draw the screen again or leave it, so unsaved settings are asked about first
-    $('#themeBtn').onclick = () => PM.guard.leave(() => setPref({ theme: S.theme === 'dark' ? 'light' : 'dark' }));
-    $('#langBtn').onclick = () => PM.guard.leave(() => setPref({ language: S.lang === 'ar' ? 'en' : 'ar' }));
-    $('#logoutBtn').onclick = () => PM.guard.leave(() => signOut());
     if (PM.billing) PM.billing.bind();
     if (PM.notify) PM.notify.mount();
   }
+  // draw the side menu state and keep every label, tooltip and accessible name in step with it
+  function paintNav(mode) {
+    const shellEl = $('.shell'); if (!shellEl) return;
+    const rail = mode === 'off' && !mob(), hidden = mode === 'hide' && !mob();
+    shellEl.classList.toggle('nav-off', rail); shellEl.classList.toggle('nav-hide', hidden);
+    $$('.nav > a, .nav-fly > a', shellEl).forEach((a) => { if (rail) a.setAttribute('data-tip', ((a.querySelector('.nl, .grow') || a).textContent || '').trim()); else a.removeAttribute('data-tip'); });
+    const org = $('.org-card', shellEl); if (org) org.toggleAttribute('data-tip', rail);
+    const hb = $('#navHide'), lb = t(rail ? 'sh_expand' : 'sh_collapse'); hb.setAttribute('aria-label', mob() ? t('nav_hide') : lb); hb.setAttribute('data-tip', mob() ? t('nav_hide') : lb);
+    const tg = $('#navToggle'), open = mob() ? shellEl.classList.contains('nav-open') : !hidden;
+    const tl = mob() ? t(open ? 'nav_hide' : 'sh_open_menu') : `${t(open ? 'nav_hide' : 'nav_show')} · ${t('sh_key_menu')}`;
+    tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', mob() ? tl : t(open ? 'nav_hide' : 'nav_show')); tg.setAttribute('data-tip', tl);
+    const side = $('#sidebar'); if (side) { if (mob() && !open) side.setAttribute('inert', ''); else side.removeAttribute('inert'); }
+  }
+  function toggleNav() {
+    const shellEl = $('.shell'); if (!shellEl) return;
+    if (mob()) { const open = !shellEl.classList.contains('nav-open'); shellEl.classList.toggle('nav-open', open); paintNav(navMode()); if (open) { const a = $('.sidebar .nav a.active') || $('.sidebar .nav a'); if (a) a.focus(); } return; }
+    const m = navMode() === 'hide' ? 'on' : 'hide'; saveNav(m); paintNav(m);
+  }
+  function closeDrawer(quiet) {
+    const shellEl = $('.shell'); if (!shellEl || !shellEl.classList.contains('nav-open')) return;
+    shellEl.classList.remove('nav-open'); paintNav(navMode()); if (!quiet) { const b = $('#navToggle'); if (b) b.focus(); }
+  }
+  // a phone turned sideways or a window made wider moves between drawer and menu
+  matchMedia('(max-width: 820px)').addEventListener('change', () => { const s = $('.shell'); if (s) { s.classList.remove('nav-open'); paintNav(navMode()); } });
+
+  // ---------- account menu ----------
+  function closePops() { $$('.tb-pop').forEach((m) => m.remove()); const me = $('#tbMe'); if (me) me.setAttribute('aria-expanded', 'false'); }
+  function accountMenu(btn) {
+    if ($('.tb-pop')) { closePops(); return; }
+    const m = document.createElement('div');
+    m.className = 'tb-pop'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', t('sh_account'));
+    m.innerHTML = `<div class="tb-pop-who">${avatarHtml(S.user)}<div class="grow"><b>${esc(S.user.name)}</b><span class="small muted">${esc(S.user.email || '')}</span></div></div>
+      <a role="menuitem" href="#/settings/profile">${icon('user')}<span class="grow">${t('st_profile')}</span></a>
+      <button role="menuitemcheckbox" aria-checked="${S.theme === 'dark'}" type="button" id="themeBtn">${icon(S.theme === 'dark' ? 'moon' : 'sun')}<span class="grow">${t('dark_mode')}</span><span class="tgl ${S.theme === 'dark' ? 'on' : ''}" aria-hidden="true"><i></i></span></button>
+      <button role="menuitem" type="button" id="langBtn" lang="${S.lang === 'ar' ? 'en' : 'ar'}">${icon('globe')}<span class="grow">${t('language')}</span><span class="small muted">${t('sh_lang_other')}</span></button>
+      <hr><button role="menuitem" type="button" id="logoutBtn" class="tb-out">${icon('logout')}<span class="grow">${t('sign_out')}</span></button>`;
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl', w = m.offsetWidth;
+    m.style.top = (r.bottom + 8) + 'px';
+    m.style.left = Math.max(8, Math.min(rtl ? r.left : r.right - w, innerWidth - w - 8)) + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    const items = $$('[role^="menuitem"]', m); items[0].focus();
+    // these draw the screen again or leave it, so unsaved settings are asked about first
+    $('#themeBtn', m).onclick = () => { closePops(); PM.guard.leave(() => setPref({ theme: S.theme === 'dark' ? 'light' : 'dark' })); };
+    $('#langBtn', m).onclick = () => { closePops(); PM.guard.leave(() => setPref({ language: S.lang === 'ar' ? 'en' : 'ar' })); };
+    $('#logoutBtn', m).onclick = () => { closePops(); PM.guard.leave(() => signOut()); };
+    m.addEventListener('click', (e) => { if (e.target.closest('a')) closePops(); });
+    m.addEventListener('keydown', (e) => {
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { closePops(); btn.focus(); if (e.key === 'Escape') e.preventDefault(); }
+    });
+  }
+  document.addEventListener('click', (e) => { if (!e.target.closest('.tb-pop') && !e.target.closest('#tbMe')) closePops(); });
+  window.addEventListener('hashchange', closePops);
+  window.addEventListener('resize', closePops);
+
+  // ---------- search and jump (Ctrl K) ----------
+  // One box for every page in the menu, every project and its main tabs, and a few actions. Arrow keys move, Enter opens.
+  function openPalette() {
+    if ($('#tbPal')) return;
+    closePops();
+    const d = document.createElement('dialog'); d.id = 'tbPal'; d.className = 'tb-pal';
+    d.setAttribute('aria-label', t('sh_search'));
+    const pages = $$('.sidebar .nav-main a[href^="#/"], .sidebar .nav-foot a[href^="#/"]').map((a) => ({ g: 'p', n: ((a.querySelector('.nl, .grow') || a).textContent || '').trim(), h: a.getAttribute('href'), ic: 'chev_r' }));
+    const think = $('#tbThink'); if (think) pages.push({ g: 'p', n: t('nav_thinking'), h: '#/thinking', ic: 'spark' });
+    pages.push({ g: 'p', n: t('nc_bell'), h: '#/notifications', ic: 'bell' });
+    const projs = (S.projects || []).map((p) => ({ g: 'j', n: p.name, s: p.client || p.code || '', h: `#/p/${p.id}/overview`, ic: 'folder' }));
+    const OR = (S.status && S.status.org_roles) || [], noProj = OR.length > 0 && OR.every((r) => r === 'auditor');
+    const acts = [
+      ...(noProj || !PM.newProjectDialog ? [] : [{ g: 'a', n: t('new_project'), ic: 'plus', run: () => PM.newProjectDialog() }]),
+      { g: 'a', n: t(S.theme === 'dark' ? 'sh_theme_light' : 'sh_theme_dark'), ic: S.theme === 'dark' ? 'sun' : 'moon', run: () => PM.guard.leave(() => setPref({ theme: S.theme === 'dark' ? 'light' : 'dark' })) },
+      { g: 'a', n: `${t('language')}: ${t('sh_lang_other')}`, ic: 'globe', run: () => PM.guard.leave(() => setPref({ language: S.lang === 'ar' ? 'en' : 'ar' })) },
+      ...(mob() ? [] : [{ g: 'a', n: t(navMode() === 'hide' ? 'nav_show' : 'nav_hide'), ic: 'sidebar', run: () => toggleNav() }]),
+    ];
+    const all = pages.concat(projs, acts), heads = { p: t('sh_pages'), j: t('nav_projects'), a: t('sh_actions') };
+    d.innerHTML = `<div class="tb-pal-in"><label class="tb-pal-q">${icon('search')}<input type="text" role="combobox" aria-expanded="true" aria-controls="tbPalList" aria-autocomplete="list" placeholder="${esc(t('sh_search_ph'))}" aria-label="${esc(t('sh_search'))}"><kbd>Esc</kbd></label><div class="tb-pal-list" id="tbPalList" role="listbox"></div></div>`;
+    document.body.appendChild(d);
+    const q = $('input', d), list = $('.tb-pal-list', d);
+    let shown = [], sel = 0;
+    const norm = (s) => String(s || '').toLowerCase();
+    const paint = () => {
+      const k = norm(q.value).trim();
+      shown = all.filter((x) => !k || norm(x.n).includes(k) || norm(x.s).includes(k)).slice(0, 40);
+      sel = Math.min(sel, Math.max(0, shown.length - 1));
+      let last = '';
+      list.innerHTML = shown.length ? shown.map((x, i) => { const h = x.g !== last ? `<div class="tb-pal-h" role="presentation">${esc(heads[x.g])}</div>` : ''; last = x.g; return `${h}<div class="tb-pal-it" role="option" id="tbo${i}" data-i="${i}" aria-selected="${i === sel}">${icon(x.ic)}<span class="grow">${esc(x.n)}</span>${x.s ? `<span class="small muted">${esc(x.s)}</span>` : ''}</div>`; }).join('') : `<p class="tb-pal-none">${esc(t('sh_no_match'))}</p>`;
+      q.setAttribute('aria-activedescendant', shown.length ? 'tbo' + sel : '');
+      const on = $(`#tbo${sel}`, list); if (on) on.scrollIntoView({ block: 'nearest' });
+    };
+    const run = (x) => { if (!x) return; d.close(); if (x.run) x.run(); else location.hash = x.h; };
+    q.addEventListener('input', () => { sel = 0; paint(); });
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); paint(); }
+      else if (e.key === 'Enter') { e.preventDefault(); run(shown[sel]); }
+    });
+    list.addEventListener('click', (e) => { const it = e.target.closest('[data-i]'); if (it) run(shown[Number(it.dataset.i)]); });
+    list.addEventListener('mousemove', (e) => { const it = e.target.closest('[data-i]'); if (it && Number(it.dataset.i) !== sel) { sel = Number(it.dataset.i); $$('[aria-selected]', list).forEach((o) => o.setAttribute('aria-selected', String(Number(o.dataset.i) === sel))); q.setAttribute('aria-activedescendant', 'tbo' + sel); } });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => { d.remove(); });
+    paint(); d.showModal(); q.focus();
+  }
+  PM.openPalette = openPalette;
+  // Ctrl K or Cmd K opens search from anywhere. [ hides or shows the side menu when you are not typing.
+  document.addEventListener('keydown', (e) => {
+    if (!S.user || !$('.shell')) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+    const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], dialog');
+    if (e.key === '[' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleNav(); }
+    if (e.key === 'Escape' && $('.shell.nav-open')) closeDrawer();
+  });
   // hover the Projects menu item to see every project, click one to open its workspace
   function projectFlyout() {
     const host = $('#navFly'); if (!host) return;
@@ -628,7 +785,7 @@
     // the project, the project list and what the tab is going to show are independent, so they load together
     prefetch((TAB_READS[tab] || (() => []))(id));
     try { p = (await Promise.all([api('GET', `/api/projects/${id}`), loadProjects()]))[0].project; } catch (e) { toast(e.message, 'err'); location.hash = '#/projects'; return; }
-    S.project = p;
+    S.project = p; noteRecent(p.id);
     const badge = (k) => (k === 'review' && p.stats.pendingItems ? `<span class="badge-count">${p.stats.pendingItems}</span>` : k === 'inbox' && p.stats.pendingInbox ? `<span class="badge-count">${p.stats.pendingInbox}</span>` : '');
     const endCounter = (pr) => {
       if (pr.status === 'closed') return `<div class="endctr" role="status"><b>${t('pc_closed')}</b><span>${esc(String(pr.closed_at || '').slice(0, 10))}</span></div>`;
@@ -641,7 +798,7 @@
       const big = d === 0 ? t('end_counter_today') : String(Math.abs(d));
       return `<div class="endctr ${cls}" data-tip="${esc(tip)}" role="status" aria-label="${esc(tip)}"><b>${big}</b><span>${d === 0 ? '' : d < 0 ? t('end_counter_past') : t('end_counter_left')}</span></div>`;
     };
-    const head = `<div class="proj-head">${projCrumb(p)}<div class="proj-title">${p.client_logo ? `<img class="logo" src="${esc(p.client_logo)}" alt="" decoding="async">` : ''}<h1>${esc(p.name)}</h1>${PM.statusChip(p)}<span class="muted small">${esc(p.client || '')}</span><span class="grow"></span>${projLinks(p)}${endCounter(p)}${p.analyzing ? `<span class="chip blue">${PM.loader.html({ size: 'sm' })}${t('analyzing')}</span>` : ''}</div>
+    const head = `<div class="proj-head"><div class="proj-title">${p.client_logo ? `<img class="logo" src="${esc(p.client_logo)}" alt="" decoding="async">` : ''}<h1>${esc(p.name)}</h1>${PM.statusChip(p)}<span class="muted small">${esc(p.client || '')}</span><span class="grow"></span>${projLinks(p)}${endCounter(p)}${p.analyzing ? `<span class="chip blue">${PM.loader.html({ size: 'sm' })}${t('analyzing')}</span>` : ''}</div>
       <div class="tabs-wrap"><button class="tabs-nav nl" type="button" tabindex="-1" aria-hidden="true" title="${esc(t('tabs_prev'))}">${icon('chev_l')}</button><div class="tabs">${TABS.map(([k, ic]) => `<a class="tab ${k === tab ? 'active' : ''}" href="#/p/${id}/${k}">${icon(ic)}${t('tab_' + k)}${badge(k)}</a>`).join('')}</div><button class="tabs-nav nr" type="button" tabindex="-1" aria-hidden="true" title="${esc(t('tabs_next'))}">${icon('chev_l', 'mir')}</button></div>${p.status === 'closed' && tab !== 'closure' ? `<div class="banner cl-head-note" role="status"><span class="grow">${t('cl_banner_head')}</span><a class="btn sm" href="#/p/${id}/closure">${t('cl_banner_go')}</a></div>` : ''}</div>`;
     if (soft) $('#main > .proj-head').outerHTML = head; else shell('', spot(), head);
     const view = PM.views['tab_' + tab];

@@ -128,8 +128,8 @@ async function main() {
   await action('Switch project tab: overview to schedule', `#/p/${big}/overview`, async () => { await page.click(`a.tab[href="#/p/${big}/schedule"]`); });
   await action('Switch project tab: schedule to logs', `#/p/${big}/schedule`, async () => { await page.click(`a.tab[href="#/p/${big}/logs"]`); });
   await action('Switch project tab: logs to documents', `#/p/${big}/logs`, async () => { await page.click(`a.tab[href="#/p/${big}/documents"]`); });
-  await action('Toggle dark mode', `#/p/${big}/overview`, async () => { await page.click('#themeBtn'); }, { after: async () => { await page.click('#themeBtn'); await settle(await now()); } });
-  await action('Switch language to Arabic and back', `#/p/${big}/overview`, async () => { await page.click('#langBtn'); }, { after: async () => { await page.click('#langBtn'); await settle(await now()); } });
+  await action('Toggle dark mode', `#/p/${big}/overview`, async () => { await page.click('#tbMe'); await page.click('#themeBtn'); }, { after: async () => { await page.click('#tbMe'); await page.click('#themeBtn'); await settle(await now()); } });
+  await action('Switch language to Arabic and back', `#/p/${big}/overview`, async () => { await page.click('#tbMe'); await page.click('#langBtn'); }, { after: async () => { await page.click('#tbMe'); await page.click('#langBtn'); await settle(await now()); } });
   await action('Open Projects flyout and pick a project', '#/', async () => { await page.hover('#navFly'); await page.click(`.fly a[href="#/p/${first}/overview"]`); });
 
   // real edits in the schedule of the large project
