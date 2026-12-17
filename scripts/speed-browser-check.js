@@ -126,7 +126,7 @@ async function main() {
   await page.route('**/api/notifications/dismiss', async (route) => { await sleep(2500); route.continue(); });
   await page.evaluate(() => { location.hash = '#/'; });
   await sleep(800);
-  const bell = page.locator('#ntBell');
+  const bell = page.locator('#tbBell');
   if (await bell.count()) {
     await bell.click(); await sleep(700);
     const n0 = await page.locator('.ib-item').count();
