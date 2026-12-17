@@ -13,7 +13,7 @@
     st_notifications: 'Notifications', st_notifications_p: 'Security emails, shared reports and invitations always arrive.', st_security: 'Security', st_security_p: 'Changing your password signs out your other devices.',
     st_connections: 'Connections', st_connections_p: 'Connect your accounts once. Every project can then read updates from them.', st_agent_rules: 'Agent rules', st_agent_rules_p: 'What agents may do for you. Every change is saved at once.',
     st_data: 'Data and sharing', st_data_p: 'Keep a copy of your projects and control the links you shared.', st_billing: 'Plan and billing', st_billing_p: 'Your own plan, usage and invoices.',
-    st_general: 'General', st_org_general_p: 'Details that everyone in the organization sees.', st_org_name: 'Organization name', st_people: 'People and access', st_integrations: 'Integrations', st_ai: 'AI and agents', st_ai_p: 'Limits that apply to everyone. A person can only choose stricter ones.',
+    st_general: 'General', st_org_general_p: 'Details that everyone in the organization sees.', st_logo: 'Organization logo', st_logo_p: 'Shown at the top of the side menu and on reports for everyone in {name}. Without a logo, everyone sees the Project OS logo.', st_org_name: 'Organization name', st_people: 'People and access', st_integrations: 'Integrations', st_ai: 'AI and agents', st_ai_p: 'Limits that apply to everyone. A person can only choose stricter ones.',
     st_plan: 'Plan and usage', st_plan_p: 'Seats, shared AI units and billing history.', st_org_security: 'Security and audit', st_org_security_p: 'Automatic user setup and a record of every sensitive change.',
     st_photo: 'Photo', st_mobile_h: 'With the country code, for example +971501234567.', st_save: 'Save changes', st_discard: 'Discard', st_unsaved: 'You have unsaved changes', st_email_h: 'The address you sign in with.',
     st_leave_q: 'Save your changes?', st_leave_p: 'You changed this section and did not save it.', st_stay: 'Stay here',
@@ -33,7 +33,7 @@
     st_notifications: 'الإشعارات', st_notifications_p: 'رسائل الأمان والتقارير المشتركة والدعوات تصل دائما.', st_security: 'الأمان', st_security_p: 'تغيير كلمة المرور يسجل خروج أجهزتك الأخرى.',
     st_connections: 'الاتصالات', st_connections_p: 'اربط حساباتك مرة واحدة ثم تقرأ كل المشاريع التحديثات منها.', st_agent_rules: 'قواعد الوكلاء', st_agent_rules_p: 'ما يمكن للوكلاء فعله نيابة عنك. يحفظ كل تغيير فورا.',
     st_data: 'البيانات والمشاركة', st_data_p: 'احتفظ بنسخة من مشاريعك وتحكم في الروابط التي شاركتها.', st_billing: 'الباقة والفوترة', st_billing_p: 'باقتك واستخدامك وفواتيرك.',
-    st_general: 'عام', st_org_general_p: 'بيانات يراها كل من في المؤسسة.', st_org_name: 'اسم المؤسسة', st_people: 'الأشخاص والصلاحيات', st_integrations: 'التكاملات', st_ai: 'الذكاء الاصطناعي والوكلاء', st_ai_p: 'حدود تطبق على الجميع. يمكن للشخص اختيار حدود أشد فقط.',
+    st_general: 'عام', st_org_general_p: 'بيانات يراها كل من في المؤسسة.', st_logo: 'شعار المؤسسة', st_logo_p: 'يظهر أعلى القائمة الجانبية وفي التقارير لكل من في {name}. بدون شعار يرى الجميع شعار Project OS.', st_org_name: 'اسم المؤسسة', st_people: 'الأشخاص والصلاحيات', st_integrations: 'التكاملات', st_ai: 'الذكاء الاصطناعي والوكلاء', st_ai_p: 'حدود تطبق على الجميع. يمكن للشخص اختيار حدود أشد فقط.',
     st_plan: 'الباقة والاستخدام', st_plan_p: 'المقاعد ووحدات الذكاء الاصطناعي المشتركة وسجل الفوترة.', st_org_security: 'الأمان والتدقيق', st_org_security_p: 'إعداد المستخدمين تلقائيا وسجل لكل تغيير حساس.',
     st_photo: 'الصورة', st_mobile_h: 'مع رمز الدولة، مثل 971501234567+.', st_save: 'حفظ التغييرات', st_discard: 'تجاهل', st_unsaved: 'لديك تغييرات غير محفوظة', st_email_h: 'العنوان الذي تسجل الدخول به.',
     st_leave_q: 'حفظ تغييراتك؟', st_leave_p: 'غيرت هذا القسم ولم تحفظه.', st_stay: 'البقاء هنا',
@@ -216,7 +216,17 @@
     async general(wid) {
       const el = frame('org-general', wid); wait(el);
       const o = await api('GET', `/api/orgs/${wid}`);
-      el.innerHTML = `${head(t('st_general'), t('st_org_general_p'))}<div class="card set-card" id="stOrg">${row(t('st_org_name'), '', `<input type="text" id="ogName" data-f="name" maxlength="80" value="${esc(o.name)}">`, 'ogName')}${bar('ogSave')}</div>`;
+      el.innerHTML = `${head(t('st_general'), t('st_org_general_p'))}<div class="card set-card" id="stOrg">${row(t('st_org_name'), '', `<input type="text" id="ogName" data-f="name" maxlength="80" value="${esc(o.name)}">`, 'ogName')}${bar('ogSave')}</div>
+        <div class="card set-card mt" id="stLogo"><h3>${t('st_logo')}</h3><p class="small muted" style="margin:0 0 12px">${esc(t('st_logo_p', { name: o.name }))}</p><div id="stLogoHost">${PM.skeleton ? PM.skeleton.list(2) : ''}</div></div>`;
+      // the logo saves on its own, with its own checks, so it never waits on the name form
+      PM.orgLogo.create({
+        lang: () => S.lang, modal: PM.modal, toast, busy, confirm: PM.confirmDlg, orgName: () => o.name,
+        load: () => api('GET', `/api/orgs/${wid}/logo`),
+        save: (data_url, ai_fixed) => api('PUT', `/api/orgs/${wid}/logo`, { data_url, ai_fixed }),
+        remove: () => api('DELETE', `/api/orgs/${wid}/logo`),
+        fix: (preview, analysis) => api('POST', `/api/orgs/${wid}/logo/fix`, { preview, analysis }),
+        onChange: (logo) => { if (PM.brand) PM.brand.set(wid, logo && logo.data_url); },
+      }).mount($('#stLogoHost', el)).catch((e) => { const h = $('#stLogoHost', el); if (h) h.innerHTML = `<p class="small muted">${esc(e.message)}</p>`; });
       form($('#stOrg', el), async (v) => {
         const r = await api('PUT', `/api/orgs/${wid}`, { name: v.name });
         if (S.status && homeOrg() === wid) S.status.org_name = r.name;

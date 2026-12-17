@@ -1,0 +1,55 @@
+/* Organization logo: the editor (Settings and super admin) and the logo at the top of the side menu. */
+.sr-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.olg { display: grid; gap: 12px; }
+.olg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.olg-pv { margin: 0; display: grid; gap: 6px; }
+.olg-pv > img.olg-def, .olg-pv .olg-plate { height: 76px; }
+.olg-pv.light { --olg-bg: var(--paper-2); }
+.olg-pv.dark { --olg-bg: var(--night); }
+.olg-pv > img.olg-def, .olg-pv > .olg-plate { box-sizing: border-box; width: 100%; padding: 14px 18px; border-radius: var(--r-m); border: 1px solid var(--border); background: var(--olg-bg); object-fit: contain; }
+.olg-pv .olg-plate { display: grid; place-items: center; }
+.olg-pv .olg-plate img { max-width: 100%; max-height: 44px; object-fit: contain; }
+/* on dark, the logo sits on a small light plate, so a dark logo with a transparent background stays visible */
+.olg-pv.dark .olg-plate img { background: var(--paper); border-radius: var(--r-s); padding: 6px 10px; }
+.olg-pv figcaption { font-size: var(--fs-small); color: var(--muted); }
+.olg-meta { margin: 0; }
+.olg-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.olg-acts .btn svg, .olg-warn svg, .modal-foot .btn svg { flex: none; }
+.olg-req summary { cursor: pointer; font-weight: var(--fw-strong); font-size: var(--fs-body); }
+.olg-rules { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.olg-rules li { display: grid; grid-template-columns: 120px 1fr; gap: 10px; font-size: var(--fs-small); }
+.olg-rules li span { color: var(--muted); }
+.olg-warn { display: grid; gap: 14px; }
+.olg-warn p { margin: 0; }
+.olg-check { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
+.olg-check th { text-align: start; font-size: var(--fs-small); color: var(--muted); font-weight: var(--fw-strong); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.olg-check td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.olg-check td .small { color: var(--muted); margin-top: 2px; }
+.olg-st { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--fw-strong); }
+.olg-check tr.ok .olg-st { color: var(--success); }
+.olg-check tr.no .olg-st { color: var(--warning); }
+.olg-hard { display: flex; gap: 8px; align-items: flex-start; color: var(--warning); }
+.olg-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--border); }
+.olg-note.ai { background: var(--violet-soft); border-color: transparent; }
+.olg-note.ai svg { color: var(--violet); }
+.olg-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.olg-ba h4 { margin: 0 0 6px; font-size: var(--fs-small); color: var(--muted); }
+.olg-ba .olg-pair { grid-template-columns: 1fr; }
+.olg-ba p { margin: 6px 0 0; }
+@media (max-width: 600px) { .olg-pair, .olg-ba { grid-template-columns: 1fr; } .olg-rules li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* the side menu: the organization logo takes the place of the Project OS mark and name */
+.brand.org-brand { gap: 8px; }
+.brand .org-logo { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; }
+.brand .org-logo img { max-width: 100%; max-height: 34px; object-fit: contain; object-position: left center; }
+[dir="rtl"] .brand .org-logo img { object-position: right center; }
+:root[data-theme="dark"] .brand .org-logo img { background: var(--paper); border-radius: var(--r-s); padding: 3px 6px; box-sizing: border-box; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand .org-logo img { background: var(--paper); border-radius: var(--r-s); padding: 3px 6px; box-sizing: border-box; } }
+@media (min-width: 821px) {
+  .shell.nav-off .brand .org-logo { flex: none; width: 40px; height: 30px; justify-content: center; }
+  .shell.nav-off .brand .org-logo img { max-height: 30px; object-position: center; }
+}
+
+/* super admin: a small logo beside each organization name */
+.sa-org-name { display: flex; align-items: center; gap: 10px; }
+.sa-org-logo { flex: none; height: 26px; width: auto; max-width: 78px; object-fit: contain; background: var(--paper); border: 1px solid var(--border); border-radius: var(--r-xs); padding: 2px 4px; box-sizing: border-box; }

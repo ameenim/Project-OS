@@ -49,6 +49,9 @@ module.exports = function adminOrgs({ db, store, ops, userRow }) {
     const total = num((await q(`SELECT count(*) AS n ${base}`, params)).rows[0].n);
     const rows = (await q(`SELECT w.id, w.name, w.owner_id, w.created_at, o.name AS owner_name, o.email AS owner_email ${base} ORDER BY w.id DESC LIMIT ${page.size} OFFSET ${page.offset}`, params)).rows;
     const out = []; for (const r of rows) out.push(await row(r));
+    // a version stamp only, so the list shows each logo through its own address and never carries the images
+    const stamps = ops.orgLogos ? await ops.orgLogos.stamps(out.map((o) => o.id)) : new Map();
+    for (const o of out) o.logo_v = stamps.get(o.id) || null;
     return { enabled: await orgs().enabled(), total, page: page.page, size: page.size, organizations: out, totals: await totals() };
   }
   async function totals() {
@@ -77,7 +80,7 @@ module.exports = function adminOrgs({ db, store, ops, userRow }) {
       .map((e) => ({ kind: e.kind, amount_cents: num(e.amount_cents), currency: e.currency, at: iso(e.effective_at), meta: e.meta }));
     const audit = await auditRows({ wid, size: 30, offset: 0 });
     const scim = num((await q("SELECT count(*) AS n FROM scim_tokens WHERE workspace_id = $1 AND NOT revoked", [wid]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n);
-    return { organization: org, pool: await orgs().pool(wid), by_member: await orgs().byMember(wid), ai_policy: await orgs().aiPolicy(wid), members, invites, structure, projects, handovers, events, audit: audit.entries, scim_tokens: scim };
+    return { organization: org, logo: ops.orgLogos ? await ops.orgLogos.get(wid) : null, logo_rules: ops.orgLogos ? ops.orgLogos.constructor.RULES : null, pool: await orgs().pool(wid), by_member: await orgs().byMember(wid), ai_policy: await orgs().aiPolicy(wid), members, invites, structure, projects, handovers, events, audit: audit.entries, scim_tokens: scim };
   }
   async function auditRows({ wid, qtext, size, offset }, like) {
     const params = []; const w = [];
@@ -177,6 +180,23 @@ module.exports = function adminOrgs({ db, store, ops, userRow }) {
       await audit(admin, 'project.move', `project:${pid}`, { from: p.workspace_id ? Number(p.workspace_id) : null, to: wid });
       return { ok: true, organization_id: num(body.organization_id) };
     });
+    // The organization logo. The platform owner can add, replace or remove it for any organization, with the same checks as
+    // the organization Admin. The logo is branding, not project content.
+    const LG = () => { if (!ops.orgLogos) throw err(503, 'Organization logos are not available'); return ops.orgLogos; };
+    on('GET', '/orgs/(\\d+)/logo', async ({ m }) => { const wid = idOf(m[1]); await exists(wid); return { logo: await LG().get(wid), rules: LG().constructor.RULES, can_edit: true, ai: !!process.env.ANTHROPIC_API_KEY }; });
+    on('PUT', '/orgs/(\\d+)/logo', async ({ m, admin, body }) => {
+      const wid = idOf(m[1]); await exists(wid);
+      const logo = await LG().set(wid, admin.id, body.data_url, !!body.ai_fixed);
+      await trail(wid, admin, 'logo.changed', { ai_fixed: !!body.ai_fixed }); await audit(admin, 'org.logo', `org:${wid}`, { ai_fixed: !!body.ai_fixed, bytes: logo ? logo.bytes : 0 });
+      return { logo };
+    });
+    on('DELETE', '/orgs/(\\d+)/logo', async ({ m, admin }) => {
+      const wid = idOf(m[1]); await exists(wid);
+      const had = await LG().remove(wid);
+      if (had) { await trail(wid, admin, 'logo.removed', {}); await audit(admin, 'org.logo_remove', `org:${wid}`, {}); }
+      return { logo: null };
+    });
+    on('POST', '/orgs/(\\d+)/logo/fix', async ({ m, admin, body }) => { const wid = idOf(m[1]); await exists(wid); return LG().aiPlan({ preview: body.preview, analysis: body.analysis, userId: admin.id }); });
     // Delete an organization. Projects go back to their owners' personal workspaces, memberships and billing records are removed.
     on('DELETE', '/orgs/(\\d+)', async ({ m, admin, query }) => {
       const wid = idOf(m[1]); const w = await orgs().business(wid);

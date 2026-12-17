@@ -117,7 +117,7 @@ class Orgs {
   static auditAction(method, path) {
     const t = [
       ['POST', /^\/api\/orgs$/, 'organization.created'], ['POST', /^\/api\/orgs\/convert$/, 'organization.converted'], ['POST', /^\/api\/orgs\/invites\/\d+\/accept$/, 'invitation.accepted'],
-      ['PUT', /^\/api\/orgs\/\d+$/, 'organization.renamed'], ['PUT', /\/seats$/, 'seats.changed'], ['PUT', /\/overage$/, 'overage.changed'], ['PUT', /\/ai-policy$/, 'ai_policy.changed'], ['PUT', /\/plan$/, 'plan.changed'],
+      ['PUT', /^\/api\/orgs\/\d+$/, 'organization.renamed'], ['PUT', /\/seats$/, 'seats.changed'], ['PUT', /\/overage$/, 'overage.changed'], ['PUT', /\/ai-policy$/, 'ai_policy.changed'], ['PUT', /\/plan$/, 'plan.changed'], ['PUT', /\/logo$/, 'logo.changed'], ['DELETE', /\/logo$/, 'logo.removed'],
       ['POST', /\/invites$/, 'member.invited'], ['DELETE', /\/invites\/\d+$/, 'invitation.cancelled'], ['PUT', /\/members\/\d+$/, 'member.role_changed'], ['DELETE', /\/members\/\d+$/, 'member.removed'],
       ['POST', /\/members\/\d+\/grants$/, 'role.granted'], ['DELETE', /\/members\/\d+\/grants$/, 'role.revoked'],
       ['POST', /\/handovers\/\d+\/transfer$/, 'project.handed_over'], ['POST', /^\/api\/projects\/\d+\/move$/, 'project.moved_in'], ['PUT', /\/projects\/\d+\/program$/, 'project.placed'],
@@ -135,7 +135,7 @@ class Orgs {
     const wid = m ? Number(m[1]) : (out && (out.organization_id || out.id)) || (body && body.organization_id);
     if (!wid) return;
     const meta = {}; const b = body || {};
-    for (const k of ['email', 'role', 'name', 'seats', 'policy', 'cap_units', 'program_id', 'portfolio_id', 'user_id', 'organization_id', 'enabled', 'member_cap_units', 'plan']) if (b[k] !== undefined) meta[k] = b[k];
+    for (const k of ['email', 'role', 'name', 'seats', 'policy', 'cap_units', 'program_id', 'portfolio_id', 'user_id', 'organization_id', 'enabled', 'member_cap_units', 'plan', 'ai_fixed']) if (b[k] !== undefined) meta[k] = b[k];
     const ids = path.match(/\/(\d+)/g) || []; if (ids.length > 1) meta.target = Number(ids[ids.length - 1].slice(1));
     if (out && out.handover != null) { meta.handover = out.handover; meta.archived = out.archived; }
     await this.audit(wid, c.user && c.user.id, action, meta, c.ip);

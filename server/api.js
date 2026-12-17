@@ -15,6 +15,7 @@ const { callClaude, MODEL } = require('./claude');
 const { RANK } = require('./store');
 const exporter = require('./exporter');
 const brandLib = require('./brand');
+const { OrgLogos } = require('./orglogo');
 const importer = require('./importer');
 const { Snapshots, build: buildTrends, periodOf } = require('./snapshots');
 const { Meetings, SECTIONS: MEETING_SECTIONS, mmss: meetingTime } = require('./meetings');
@@ -1116,7 +1117,12 @@ module.exports = function createApi(store, auth, connectors, ops) {
     const roles = [...new Set(mem.flatMap((o) => o.roles.map((r) => r.role)))];
     // the organization the Structure, People and Plan screens open on: the first one where the person holds more than the Project Manager role
     const home = mem.find((o) => o.roles.some((r) => r.role !== 'project_manager')) || null;
-    return { org: roles.length === 0 || roles.some((r) => r !== 'project_manager'), org_roles: roles, org_id: home ? home.organization_id : null, org_name: home ? home.name : null };
+    // the organization whose logo replaces Project OS in the side menu and on reports: the home one, else the first one the
+    // person belongs to, so a Project Manager sees their organization's logo too. No logo means Project OS is shown.
+    const own = home || mem[0] || null;
+    const logo = own && ops.orgLogos ? await ops.orgLogos.get(own.organization_id) : null;
+    const org_brand = own ? { id: own.organization_id, name: own.name, logo: logo ? logo.data_url : null } : null;
+    return { org: roles.length === 0 || roles.some((r) => r !== 'project_manager'), org_roles: roles, org_id: home ? home.organization_id : null, org_name: home ? home.name : null, org_brand };
   }
   on('GET', '/api/me', async () => ({ user: DB.user, status: { ...(await orgMenu(UID())), jira: !!CONN.jira || !!(ops.orgJira && await ops.orgJira.forUser(UID())), graph: !!CONN.outlook, claude: !!process.env.ANTHROPIC_API_KEY, model: MODEL } }));
   // ---------- plan, tokens and invoices (the person's own view of their subscription) ----------
@@ -2434,6 +2440,23 @@ Rules:
   on('PUT', '/api/orgs/(\\d+)/plan', async (m, q, b) => O().setPlan(ctx().user, m[1], b && b.plan));
   on('GET', '/api/orgs/(\\d+)/ai-policy', async (m) => { await O().requireRole(UID(), m[1], 'admin', 'auditor'); return O().aiPolicy(m[1]); });
   on('PUT', '/api/orgs/(\\d+)/ai-policy', async (m, q, b) => O().setAiPolicy(UID(), m[1], b));
+  // The organization logo. Everyone in the organization reads it (it is shown in their side menu and on their reports), only an
+  // Admin changes it. The server checks every saved logo against the rules again (see orglogo.js).
+  const LG = () => { if (!ops.orgLogos) throw err(404, 'Not found'); return ops.orgLogos; };
+  const logoWid = async (id, ...roles) => { await O().need(); const wid = Number(id); await O().business(wid); const have = await O().requireRole(UID(), wid, ...roles); return { wid, have }; };
+  on('GET', '/api/orgs/(\\d+)/logo', async (m) => {
+    const { wid, have } = await logoWid(m[1], 'admin', 'pmo_director', 'program_manager', 'project_manager', 'viewer', 'auditor');
+    return { logo: await LG().get(wid), rules: OrgLogos.RULES, can_edit: have.includes('admin'), ai: !!process.env.ANTHROPIC_API_KEY };
+  });
+  on('PUT', '/api/orgs/(\\d+)/logo', async (m, q, b) => { const { wid } = await logoWid(m[1], 'admin'); return { logo: await LG().set(wid, UID(), b && b.data_url, !!(b && b.ai_fixed)) }; });
+  on('DELETE', '/api/orgs/(\\d+)/logo', async (m) => { const { wid } = await logoWid(m[1], 'admin'); await LG().remove(wid); return { logo: null }; });
+  on('POST', '/api/orgs/(\\d+)/logo/fix', async (m, q, b) => {
+    const { wid } = await logoWid(m[1], 'admin');
+    const enforce = !!(await ops.config()).enforce_limits;
+    // the organization's AI policy and limits apply here like everywhere else
+    const allowed = async () => { const stop = await O().poolBlock(wid, UID(), enforce); return stop ? (/turned off/i.test(stop) ? 'off' : 'limit') : null; };
+    return LG().aiPlan({ preview: b && b.preview, analysis: b && b.analysis, userId: UID(), allowed });
+  });
   // The organization's own Jira. Only an Admin may change it. Each change writes its own audit row (see orgjira.js).
   const OJ = () => ops.orgJira;
   on('GET', '/api/orgs/(\\d+)/jira', async (m) => ({ jira: await OJ().view(UID(), m[1]) }));

@@ -416,6 +416,15 @@
     for (const p of ps) { if (out.length >= 4) break; if (!out.includes(p)) out.push(p); }
     return out.slice(0, 4);
   }
+  // The organization logo takes the place of the Project OS mark and name at the top of the side menu. Without one, or outside an
+  // organization, Project OS is shown. paint() swaps it in place after an Admin changes the logo.
+  const orgBrand = () => { const b = S.status && S.status.org_brand; return b && b.logo ? b : null; };
+  const brandInner = () => { const b = orgBrand(); return b ? `<div class="org-logo" data-tip="${esc(b.name)}"><img src="${esc(b.logo)}" alt="${esc(b.name)}" decoding="async"></div>` : `<div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span>`; };
+  PM.brand = {
+    current: orgBrand,
+    set(wid, logo) { const b = S.status && S.status.org_brand; if (b && Number(b.id) === Number(wid)) { b.logo = logo || null; this.paint(); } },
+    paint() { const el = $('.sidebar .brand'); if (!el) return; const hide = $('#navHide', el); el.innerHTML = brandInner(); if (hide) el.appendChild(hide); el.classList.toggle('org-brand', !!orgBrand()); },
+  };
   const ROLE_ORDER = [['admin', 'sh_role_admin'], ['pmo_director', 'sh_role_pmo'], ['program_manager', 'sh_role_program'], ['project_manager', 'sh_role_pm'], ['viewer', 'sh_role_viewer'], ['auditor', 'sh_role_auditor']];
   const roleLabel = () => { const OR = (S.status && S.status.org_roles) || []; const r = ROLE_ORDER.find(([k]) => OR.includes(k)); return r ? t(r[1]) : ''; };
   const orgHome = () => { const st = S.status || {}; return st.org_id && (st.org_roles || []).some((r) => r !== 'project_manager' && r !== 'auditor') ? `#/organization/${st.org_id}/structure` : ''; };
@@ -456,7 +465,7 @@
     const orgCard = st.org_name ? `<a class="org-card" href="${home || '#/settings/org'}" data-tip="${esc(st.org_name)}"><span class="org-mark" aria-hidden="true">${esc(initialsOf(st.org_name))}</span><span class="org-txt"><b>${esc(st.org_name)}</b>${roleLabel() ? `<small>${esc(roleLabel())}</small>` : ''}</span></a>` : '';
     $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell">
       <aside class="sidebar" id="sidebar" aria-label="${esc(t('sh_menu'))}">
-        <div class="brand"><div class="logo">${PM.logo.mark()}</div><span class="grow">${t('app_name')}</span><button class="btn ghost icon sm" id="navHide" type="button">${icon('chev_l')}</button></div>
+        <div class="brand${orgBrand() ? ' org-brand' : ''}">${brandInner()}<button class="btn ghost icon sm" id="navHide" type="button">${icon('chev_l')}</button></div>
         ${orgCard}
         <nav class="nav nav-main" aria-label="${esc(t('sh_menu'))}">${noProj ? '' : `<a href="#/"${cur('dash')}>${icon('home')}${t('sh_today')}</a>`}<span id="ntSlot" class="nt-slot"></span>${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" ${active === 'projects' ? 'aria-current="page"' : ''} aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noProj ? '' : `<a href="#/calendar"${cur('calendar')}>${icon('cal')}${t('nav_calendar')}</a>`}${noThink ? '' : `<a href="#/agents"${cur('agents')}>${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/widgets"${cur('widgets')}>${icon('grid')}${t('nav_widgets')}</a>`}${orgNav(active)}</nav>
         ${recent.length ? `<div class="nav-h">${t('nav_recent')}</div><nav class="nav nav-recent" aria-label="${esc(t('nav_recent'))}">${recent.map((p) => `<a href="#/p/${p.id}/overview" class="${curP === String(p.id) ? 'active' : ''}" ${curP === String(p.id) ? 'aria-current="page"' : ''}><span class="pdot" style="background:${dot(p.stats && p.stats.health)}" aria-hidden="true"></span><span class="nl">${esc(p.name)}</span></a>`).join('')}</nav>` : ''}
