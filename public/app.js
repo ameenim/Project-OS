@@ -425,10 +425,10 @@
     set(wid, logo) { const b = S.status && S.status.org_brand; if (b && Number(b.id) === Number(wid)) { b.logo = logo || null; this.paint(); } },
     paint() { const el = $('.sidebar .brand'); if (!el) return; const hide = $('#navHide', el); el.innerHTML = brandInner(); if (hide) el.appendChild(hide); el.classList.toggle('org-brand', !!orgBrand()); },
   };
-  // The user type under the logo follows the same order as the server (Orgs.typeOf): Super admin first, then the highest
-  // organization role, else Individual (a personal account).
+  // The user type under the logo is the role the person works with in this app: their highest organization role (same order
+  // as the server's Orgs.typeOf), else Individual. Super admin is not an app role: the admin console (admin.js) shows it.
   const ROLE_ORDER = [['admin', 'sh_role_admin'], ['pmo_director', 'sh_role_pmo'], ['program_manager', 'sh_role_program'], ['project_manager', 'sh_role_pm'], ['auditor', 'sh_role_auditor'], ['viewer', 'sh_role_viewer']];
-  const userType = () => { if (S.user && S.user.is_super) return t('sh_type_super'); const OR = (S.status && S.status.org_roles) || []; const r = ROLE_ORDER.find(([k]) => OR.includes(k)); return t(r ? r[1] : 'sh_type_individual'); };
+  const userType = () => { const OR = (S.status && S.status.org_roles) || []; const r = ROLE_ORDER.find(([k]) => OR.includes(k)); return t(r ? r[1] : 'sh_type_individual'); };
   const orgHome = () => { const st = S.status || {}; return st.org_id && (st.org_roles || []).some((r) => r !== 'project_manager' && r !== 'auditor') ? `#/organization/${st.org_id}/structure` : ''; };
   const initialsOf = (s) => String(s || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
   const PAGE_NAMES = { dash: 'sh_today', projects: 'nav_projects', calendar: 'nav_calendar', thinking: 'nav_thinking', agents: 'nav_agents', widgets: 'nav_widgets', notifications: 'nc_bell', settings: 'nav_settings', support: 'sh_help', organization: 'nav_org', org_structure: 'nav_org_structure' };
