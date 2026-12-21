@@ -425,8 +425,10 @@
     set(wid, logo) { const b = S.status && S.status.org_brand; if (b && Number(b.id) === Number(wid)) { b.logo = logo || null; this.paint(); } },
     paint() { const el = $('.sidebar .brand'); if (!el) return; const hide = $('#navHide', el); el.innerHTML = brandInner(); if (hide) el.appendChild(hide); el.classList.toggle('org-brand', !!orgBrand()); },
   };
-  const ROLE_ORDER = [['admin', 'sh_role_admin'], ['pmo_director', 'sh_role_pmo'], ['program_manager', 'sh_role_program'], ['project_manager', 'sh_role_pm'], ['viewer', 'sh_role_viewer'], ['auditor', 'sh_role_auditor']];
-  const roleLabel = () => { const OR = (S.status && S.status.org_roles) || []; const r = ROLE_ORDER.find(([k]) => OR.includes(k)); return r ? t(r[1]) : ''; };
+  // The user type under the logo follows the same order as the server (Orgs.typeOf): Super admin first, then the highest
+  // organization role, else Individual (a personal account).
+  const ROLE_ORDER = [['admin', 'sh_role_admin'], ['pmo_director', 'sh_role_pmo'], ['program_manager', 'sh_role_program'], ['project_manager', 'sh_role_pm'], ['auditor', 'sh_role_auditor'], ['viewer', 'sh_role_viewer']];
+  const userType = () => { if (S.user && S.user.is_super) return t('sh_type_super'); const OR = (S.status && S.status.org_roles) || []; const r = ROLE_ORDER.find(([k]) => OR.includes(k)); return t(r ? r[1] : 'sh_type_individual'); };
   const orgHome = () => { const st = S.status || {}; return st.org_id && (st.org_roles || []).some((r) => r !== 'project_manager' && r !== 'auditor') ? `#/organization/${st.org_id}/structure` : ''; };
   const initialsOf = (s) => String(s || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
   const PAGE_NAMES = { dash: 'sh_today', projects: 'nav_projects', calendar: 'nav_calendar', thinking: 'nav_thinking', agents: 'nav_agents', widgets: 'nav_widgets', notifications: 'nc_bell', settings: 'nav_settings', support: 'sh_help', organization: 'nav_org', org_structure: 'nav_org_structure' };
@@ -462,10 +464,11 @@
     const curP = S.project && /^#\/p\//.test(location.hash) ? String(S.project.id) : '';
     const recent = noProj ? [] : recentProjects();
     const dot = (h) => `var(--${h === 'red' ? 'danger' : h === 'amber' ? 'warning' : 'success'})`;
-    const orgCard = st.org_name ? `<a class="org-card" href="${home || '#/settings/org'}" data-tip="${esc(st.org_name)}"><span class="org-mark" aria-hidden="true">${esc(initialsOf(st.org_name))}</span><span class="org-txt"><b>${esc(st.org_name)}</b>${roleLabel() ? `<small>${esc(roleLabel())}</small>` : ''}</span></a>` : '';
+    const orgCard = st.org_name ? `<a class="org-card" href="${home || '#/settings/org'}" data-tip="${esc(st.org_name)}"><span class="org-mark" aria-hidden="true">${esc(initialsOf(st.org_name))}</span><span class="org-txt"><b>${esc(st.org_name)}</b></span></a>` : '';
     $('#app').innerHTML = `${PM.billing ? PM.billing.ribbon() : ''}<div class="shell">
       <aside class="sidebar" id="sidebar" aria-label="${esc(t('sh_menu'))}">
         <div class="brand${orgBrand() ? ' org-brand' : ''}">${brandInner()}<button class="btn ghost icon sm" id="navHide" type="button">${icon('chev_l')}</button></div>
+        <div class="user-type" id="userType">${esc(userType())}</div>
         ${orgCard}
         <nav class="nav nav-main" aria-label="${esc(t('sh_menu'))}">${noProj ? '' : `<a href="#/"${cur('dash')}>${icon('home')}${t('sh_today')}</a>`}${noProj ? '' : `<div class="nav-fly" id="navFly"><a href="#/projects" class="${active === 'projects' ? 'active' : ''}" ${active === 'projects' ? 'aria-current="page"' : ''} aria-haspopup="true" aria-expanded="false">${icon('folder')}<span class="grow">${t('nav_projects')}</span><span class="nav-caret">${icon('chev_r')}</span></a></div>`}${noProj ? '' : `<a href="#/calendar"${cur('calendar')}>${icon('cal')}${t('nav_calendar')}</a>`}${noThink ? '' : `<a href="#/agents"${cur('agents')}>${icon('agent')}${t('nav_agents')}</a>`}${noProj ? '' : `<a href="#/widgets"${cur('widgets')}>${icon('grid')}${t('nav_widgets')}</a>`}${orgNav(active)}</nav>
         ${recent.length ? `<div class="nav-h">${t('nav_recent')}</div><nav class="nav nav-recent" aria-label="${esc(t('nav_recent'))}">${recent.map((p) => `<a href="#/p/${p.id}/overview" class="${curP === String(p.id) ? 'active' : ''}" ${curP === String(p.id) ? 'aria-current="page"' : ''}><span class="pdot" style="background:${dot(p.stats && p.stats.health)}" aria-hidden="true"></span><span class="nl">${esc(p.name)}</span></a>`).join('')}</nav>` : ''}
