@@ -15,6 +15,7 @@
 .sidebar .brand > .grow { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sidebar .brand .logo { width: 30px; height: 30px; flex: none; }
 .sidebar .brand #navHide { flex: none; color: var(--muted); }
+.sidebar .user-type { flex: none; margin: -2px 0 8px; padding-inline: 10px; font-weight: var(--fw-title); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 [dir="rtl"] .sidebar .brand #navHide .i, .shell.nav-off .sidebar .brand #navHide .i { transform: scaleX(-1); }
 [dir="rtl"] .shell.nav-off .sidebar .brand #navHide .i { transform: none; }
 
@@ -43,7 +44,7 @@
 @media (min-width: 821px) {
   .shell.nav-off .sidebar { padding-inline: 8px; }
   .shell.nav-off .sidebar .brand { flex-direction: column; justify-content: center; height: auto; padding: 10px 0; gap: 6px; margin-inline: -8px; }
-  .shell.nav-off .sidebar .brand > .grow, .shell.nav-off .nav .nl, .shell.nav-off .nav .grow, .shell.nav-off .nav-caret, .shell.nav-off .nav-h, .shell.nav-off .org-txt { display: none; }
+  .shell.nav-off .sidebar .brand > .grow, .shell.nav-off .nav .nl, .shell.nav-off .nav .grow, .shell.nav-off .nav-caret, .shell.nav-off .nav-h, .shell.nav-off .org-txt, .shell.nav-off .user-type { display: none; }
   .shell.nav-off .org-card { justify-content: center; padding: 6px; margin-inline: 0; border: 0; background: var(--rail); }
   .shell.nav-off .nav a { justify-content: center; padding: 0; }
   .shell.nav-off .nav-recent { padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border); }
