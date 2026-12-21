@@ -1618,30 +1618,25 @@ body.ded-open { overflow: hidden; }
 @media (max-width: 700px) { .ded-cd .cd-opts { grid-template-columns: 1fr; } }
 .ded-pop .cust input { flex: none; width: 44px; height: 28px; min-height: 0; }
 
-/* ---------- Platform loader: the mark with circles around it ---------- */
+/* ---------- Platform loader: the Breakout mark, its module lifting out and settling back, two soft rings behind it ---------- */
 .pmld { --ld: 120px; display: inline-flex; flex-direction: column; align-items: center; gap: 18px; }
 .pmld.sm { --ld: 28px; flex-direction: row; gap: 0; vertical-align: middle; }
 .pmld.lg { --ld: 168px; }
 .btn .pmld.sm { --ld: 22px; }
 .pmld-orbit { position: relative; width: var(--ld); height: var(--ld); display: grid; place-items: center; flex: none; }
-.pmld-mark { position: relative; z-index: 1; width: 52%; height: 52%; display: block; animation: pmld-breathe 1.8s var(--ease) infinite; }
-.pmld-mark svg, .pmld-mark img { width: 100%; height: 100%; display: block; }
-.pmld-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--primary); opacity: 0; animation: pmld-ripple 2.1s var(--ease) infinite; }
-.pmld-ring.r2 { border-color: var(--violet); animation-delay: .7s; }
-.pmld-ring.r3 { animation-delay: 1.4s; }
-.pmld-arm { position: absolute; inset: 0; animation: pmld-spin 2.4s linear infinite; }
-.pmld-arm b { position: absolute; top: 0; inset-inline-start: 50%; width: calc(var(--ld) * .09); height: calc(var(--ld) * .09); margin-inline-start: calc(var(--ld) * -.045); border-radius: 50%; background: var(--primary); }
-.pmld-arm.a2 { inset: calc(var(--ld) * .08); animation-duration: 3.4s; animation-direction: reverse; }
-.pmld-arm.a2 b { background: var(--violet); }
-.pmld-arm.a3 { inset: calc(var(--ld) * .03); animation-duration: 4.6s; animation-delay: -1.2s; }
-.pmld-arm.a3 b { background: var(--c1); width: calc(var(--ld) * .06); height: calc(var(--ld) * .06); margin-inline-start: calc(var(--ld) * -.03); }
+.pmld-mark { position: relative; z-index: 1; width: 56%; height: 56%; display: block; animation: pmld-breathe 1.6s var(--ease) infinite; }
+.pmld-mark svg, .pmld-mark img { width: 100%; height: 100%; display: block; overflow: visible; }
+.pmld-mark .lg-mod { transform-box: fill-box; transform-origin: center; animation: pmld-lift 1.6s var(--ease) infinite; }
+.pmld-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--primary); opacity: 0; animation: pmld-ripple 1.6s var(--ease) infinite; }
+.pmld-ring.r2 { border-color: var(--logo-a); animation-delay: .8s; }
 .pmld.sm .pmld-ring { border-width: 1.5px; }
-.pmld.sm .pmld-arm.a3 { display: none; }
+.pmld.sm .pmld-ring.r2 { display: none; }
 .pmld-label { font-size: var(--fs-body); font-weight:var(--fw); color: var(--muted); }
-@keyframes pmld-spin { to { transform: rotate(360deg); } }
-@keyframes pmld-ripple { 0% { transform: scale(.45); opacity: .55; } 100% { transform: scale(1); opacity: 0; } }
-@keyframes pmld-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes pmld-lift { 0%, 14% { transform: none; } 42%, 56% { transform: translate(7px, -7px) rotate(-12deg); } 76% { transform: scale(.9); } 86%, 100% { transform: none; } }
+@keyframes pmld-ripple { 0% { transform: scale(.5); opacity: .5; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes pmld-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } 76% { transform: scale(.97); } }
 @keyframes pmld-soft { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
 /* skeletons: quiet blocks in the shape of the page, with one soft sweep. Only transform moves. Reduced motion keeps them still. */
 .sk { position: relative; display: block; overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
 .sk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--border), transparent); opacity: .7; transform: translateX(-100%); animation: sk-sweep 1.4s var(--ease) infinite; }
@@ -1664,23 +1659,15 @@ body.ded-open { overflow: hidden; }
 .sk-trow .sk-line { width: 80%; margin: 6px 0; }
 .sk-thead .sk-line { width: 50%; }
 @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; opacity: 0; } }
-/* the loading screen: centered on the whole window, everything behind it dimmed and blurred */
+/* the loading screen: the whole window in the page color, the loader in the middle. The label uses the muted text color,
+   which reads on the page background in both themes. */
 .pmld-screen { position: fixed; inset: 0; z-index: 250; display: grid; place-items: center; padding: 20px; background: var(--bg); opacity: 0; transition: opacity .2s var(--ease); }
 .pmld-screen.on { opacity: 1; }
-
-/* no box: the logo and circles sit straight on the dimmed page, so colors are the light ones that read on the dark scrim in both themes */
-.pmld-screen .pmld { --ring: rgba(255, 255, 255, .6); --dot1: var(--primary-600); --dot2: var(--violet); --dot3: var(--white); }
-.pmld-screen .pmld-ring { border-color: var(--ring); }
-.pmld-screen .pmld-ring.r2 { border-color: var(--dot2); }
-.pmld-screen .pmld-arm.a1 b { background: var(--dot1); }
-.pmld-screen .pmld-arm.a2 b { background: var(--dot2); }
-.pmld-screen .pmld-arm.a3 b { background: var(--dot3); }
-.pmld-screen .pmld-mark { filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .35)); }
-.pmld-screen .pmld-label { color: rgba(255, 255, 255, .92); text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+.pmld-screen .pmld-mark { filter: drop-shadow(0 10px 22px rgba(14, 26, 51, .18)); }
 .cht-busy { align-items: center; gap: 10px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
-  .pmld-ring, .pmld-arm { animation: none !important; }
-  .pmld-arm { display: none; }
+  .pmld-ring, .pmld-mark .lg-mod { animation: none !important; }
+  .pmld-ring.r2 { display: none; }
   .pmld-ring.r1 { opacity: .35; transform: scale(.8); }
   .pmld-mark { animation: pmld-soft 1.6s ease-in-out infinite !important; animation-duration: 1.6s !important; }
   .pmld-screen { transition: none; }

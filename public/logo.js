@@ -18,8 +18,10 @@
     var m = MARK[o.theme === 'dark' ? 'dark' : 'light'];
     var f = function (k) { return o.inline ? 'style="fill:var(--logo-' + k + ',' + MARK.light[k] + ')"' : 'fill="' + m[k] + '"'; };
     var edge = !o.inline && m === MARK.light ? ' stroke="#FFFFFF" stroke-opacity=".18" stroke-width="1"' : '';
-    return '<g transform="translate(4 4) scale(2.58333)"><path d="' + M_BOX + '" ' + f('c') + edge + '/><path d="' + M_BLOCK + '" ' + f('i') + '/>' +
-      '<rect x="54" y="22" width="20" height="20" rx="6" ' + f('a') + '/></g>';
+    // inline marks name their three parts, so the loader can lift the module out and set it back (app_loader.js)
+    var c = function (n) { return o.inline ? ' class="lg-' + n + '"' : ''; };
+    return '<g transform="translate(4 4) scale(2.58333)"><path' + c('tile') + ' d="' + M_BOX + '" ' + f('c') + edge + '/><path' + c('block') + ' d="' + M_BLOCK + '" ' + f('i') + '/>' +
+      '<rect' + c('mod') + ' x="54" y="22" width="20" height="20" rx="6" ' + f('a') + '/></g>';
   }
   function textGroup(lang, x, y, k, o) {
     var T = TXT[lang];

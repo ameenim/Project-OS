@@ -1,4 +1,5 @@
-/* Platform loader: the Project OS mark sits in the middle and circles move around it.
+/* Platform loader: the Breakout mark of Project OS. Its module lifts out of the corner and settles back in, while two soft
+   rings in the logo colors ripple out behind it.
    PM.loader.html(opts) gives the markup: size page (whole screen), md (a spot in a panel) or sm (inline).
    PM.loader.show(label) puts the same loading screen over everything until the matching hide(). The screen waits a
    moment before it appears, so quick actions never flash it, and once it shows it stays long enough to read.
@@ -15,9 +16,10 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const mark = () => (PM.logo ? PM.logo.mark() : '<img src="brand/mark.svg" alt="">');
 
-  // The loader itself: the mark with rings and orbiting circles. Spans only, so it can sit inside buttons and sentences.
+  // The loader itself: the mark with two rings behind it. Spans only, so it can sit inside buttons and sentences.
+  // app.html and admin.html carry a copy of this markup for the first paint, before any script runs.
   function core(size, label) {
-    return `<span class="pmld ${size}" role="status" aria-live="polite" aria-label="${esc(label)}"><span class="pmld-orbit" aria-hidden="true"><i class="pmld-ring r1"></i><i class="pmld-ring r2"></i><i class="pmld-ring r3"></i><span class="pmld-arm a1"><b></b></span><span class="pmld-arm a2"><b></b></span><span class="pmld-arm a3"><b></b></span><span class="pmld-mark">${mark()}</span></span>${size === 'sm' || !label ? '' : `<span class="pmld-label">${esc(label)}</span>`}</span>`;
+    return `<span class="pmld ${size}" role="status" aria-live="polite" aria-label="${esc(label)}"><span class="pmld-orbit" aria-hidden="true"><i class="pmld-ring r1"></i><i class="pmld-ring r2"></i><span class="pmld-mark">${mark()}</span></span>${size === 'sm' || !label ? '' : `<span class="pmld-label">${esc(label)}</span>`}</span>`;
   }
   // size is page (the whole screen: centered, with everything behind it dimmed and blurred),
   // md (a spot inside a panel, a list or a dialog) or sm (inline in a button, a banner or a card)
