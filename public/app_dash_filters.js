@@ -31,9 +31,11 @@
     const same = ['y', 'q', 'm', 's', 'p'].every((k) => String(cur[k] || '') === String(next[k] || ''));
     return same ? null : next;
   }
-  // The filter panel can be hidden. The choice is saved per overview. A phone starts hidden to keep its room.
-  const OK = 'pm_gf_open';
-  const isOpen = (key) => { try { const v = (JSON.parse(localStorage.getItem(OK) || '{}') || {})[key]; if (typeof v === 'boolean') return v; } catch { /* private mode */ } return !(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 700px)').matches); };
+  // The filter panel starts hidden on every overview (Today and each project) and on every screen size. The Filters button
+  // opens it, and that choice is saved per overview. Filters that are on still show as chips while the panel is hidden.
+  // The key changed from pm_gf_open when hidden became the default, so everyone starts hidden once.
+  const OK = 'pm_gf_shown';
+  const isOpen = (key) => { try { const v = (JSON.parse(localStorage.getItem(OK) || '{}') || {})[key]; if (typeof v === 'boolean') return v; } catch { /* private mode */ } return false; };
   const setOpen = (key, v) => { try { const a = JSON.parse(localStorage.getItem(OK) || '{}') || {}; a[key] = !!v; localStorage.setItem(OK, JSON.stringify(a)); } catch { /* private mode */ } };
   const count = (f) => ['y', 'q', 'm', 's', 'h', 'cur', 'c'].filter((k) => f[k]).length + (f.p && f.p.length ? 1 : 0) + (f.pm && f.pm.length ? 1 : 0) + (f.pg && f.pg.length ? 1 : 0);
   const monthName = (m) => new Date(2024, m - 1, 1).toLocaleDateString(PM.state.lang === 'ar' ? 'ar-AE' : 'en-US', { month: 'long' });

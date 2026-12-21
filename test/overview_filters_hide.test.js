@@ -29,13 +29,14 @@ test('a single picked project is named, several are counted', () => {
   assert.equal(F.summary('main', { filter_options: { projects: [{ id: 3, name: 'Alpha' }] } })[0].label, 'Alpha');
 });
 
-test('the open state is saved per overview and defaults to open', () => {
-  assert.equal(F.isOpen('main'), true);
-  F.setOpen('main', false);
+test('the filters start hidden on Today and on a project, and the open state is saved per overview', () => {
+  store.pm_gf_open = JSON.stringify({ main: true, 'proj:7': true }); // a choice saved before hidden became the default
   assert.equal(F.isOpen('main'), false);
-  assert.equal(F.isOpen('proj:7'), true);
-  F.setOpen('proj:7', false); F.setOpen('main', true);
+  assert.equal(F.isOpen('proj:7'), false);
+  F.setOpen('main', true);
   assert.equal(F.isOpen('main'), true); assert.equal(F.isOpen('proj:7'), false);
+  F.setOpen('proj:7', true); F.setOpen('main', false);
+  assert.equal(F.isOpen('main'), false); assert.equal(F.isOpen('proj:7'), true);
 });
 
 test('the overview has a Filters toggle, a collapsing wrapper and a chip row', () => {
