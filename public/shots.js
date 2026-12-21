@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var root = document.documentElement;
-  var V = '?v=5';
+  var V = '?v=6';
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function theme() {
     var t = root.getAttribute('data-theme');
