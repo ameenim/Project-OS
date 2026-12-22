@@ -509,6 +509,11 @@ async function createApp(opts = {}) {
   async function serveStatic(req, res, url) {
     const o = origin(req);
     if (req.method === 'GET' && url.pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY }); return res.end('User-agent: *\nAllow: /\nDisallow: /app.html\nDisallow: /admin\nDisallow: /api/\nDisallow: /r/\nDisallow: /email/\n\nSitemap: ' + o + '/sitemap.xml\n'); }
+    // the desktop app installer. It is built by GitHub Actions and kept with the release, so the link always gives the newest one.
+    if (req.method === 'GET' && url.pathname === '/download/desktop/windows') {
+      const to = /^https:\/\//.test(process.env.DESKTOP_DOWNLOAD_URL || '') ? process.env.DESKTOP_DOWNLOAD_URL : 'https://github.com/ameenim/Project-OS/releases/latest/download/ProjectOS-Desktop-Setup.exe';
+      res.writeHead(302, { Location: to, 'Cache-Control': 'no-cache', ...SECURITY }); return res.end();
+    }
     if (req.method === 'GET' && url.pathname === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache', ...SECURITY }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' + o + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n'); }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD', ...SECURITY }); return res.end(); }
     if (url.pathname === '/' || url.pathname === '/index.html') {

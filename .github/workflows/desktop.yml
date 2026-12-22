@@ -1,0 +1,66 @@
+name: Desktop app
+
+# Builds the Windows installer of the desktop schedule app.
+# - On a pull request or push that touches the app or the shared scheduling engine: smoke test and build, and keep the
+#   installer as a run artifact for 14 days so it can be tried before merge.
+# - On a tag named desktop-v<version> (for example desktop-v1.0.0): the same, then publish a GitHub release with the
+#   installer. /download/desktop/windows on the platform points at the latest release's ProjectOS-Desktop-Setup.exe.
+on:
+  push:
+    branches: [main]
+    tags: ['desktop-v*']
+    paths: ['desktop/**', 'public/engine.js', '.github/workflows/desktop.yml']
+  pull_request:
+    paths: ['desktop/**', 'public/engine.js', '.github/workflows/desktop.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Smoke test (starts the app, builds a schedule, saves every file type)
+        run: npm test
+      - name: Version from the tag
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#desktop-v}"
+      - name: Build the installer
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProjectOS-Desktop-Setup
+          path: desktop/dist/ProjectOS-Desktop-Setup.exe
+          retention-days: 14
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ProjectOS-Desktop-Setup
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" ProjectOS-Desktop-Setup.exe
+          --repo "$GITHUB_REPOSITORY"
+          --title "Project OS desktop ${GITHUB_REF_NAME#desktop-v}"
+          --notes "Windows installer of the Project OS desktop schedule app."
+          --latest

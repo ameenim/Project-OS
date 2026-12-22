@@ -23,6 +23,7 @@ const stt = require('./stt');
 const { LiveHub } = require('./live');
 const meetingExport = require('./meetings_export');
 const teamExtract = require('./team_extract');
+const desk = require('./desktop_merge');
 const agentsLib = require('./agents');
 
 const PUB = path.join(__dirname, '..', 'public');
@@ -1953,6 +1954,86 @@ Rules:
     audit(P, ACTOR(), 'baseline_set', { summary: `Baseline set for ${computed.length} tasks` });
     recordVersion(P, 'baseline');
     return scheduleResponse(P);
+  });
+
+  // ----- desktop app: offline edits come back here -----
+  // The desktop sends the schedule it downloaded (base) and the schedule as it is now (mine). The server merges them with
+  // the current platform schedule. Edits from both sides that touch different fields both stay. When the same field was
+  // changed on both sides, nothing is saved and the conflicts go back to the project manager, who picks per task.
+  // Same rule as every other schedule edit: editors and managers of this project only, and every value is checked
+  // the same way as in the web schedule.
+  const deskId = (v) => { const s = String(v ?? ''); if (/^[1-9]\d{0,14}$/.test(s)) return Number(s); if (/^n\d{1,9}$/.test(s)) return s; return null; };
+  const deskTask = (t) => {
+    if (!t || typeof t !== 'object') throw err(400, 'Invalid task');
+    const id = deskId(t.id); if (id == null) throw err(400, 'Invalid task id');
+    const o = sanitizeChange({ ...t, deps: null, deleted: false, parent_id: undefined });
+    for (const k of ['name', 'assignee', 'notes', 'jira_key', 'color']) if (o[k] != null) o[k] = o[k].slice(0, k === 'notes' ? 20000 : 300);
+    o.id = id;
+    o.parent_id = t.parent_id == null || t.parent_id === '' ? null : deskId(t.parent_id);
+    o.deps = (Array.isArray(t.deps) ? t.deps : []).slice(0, 200).map((d) => ({ id: deskId(d && d.id), lag: Math.round(Number(d && d.lag) || 0), type: S.DEP_TYPES.includes(String((d && d.type) || 'FS').toUpperCase()) ? String((d && d.type) || 'FS').toUpperCase() : 'FS' })).filter((d) => d.id != null);
+    for (const k of desk.FIELDS) if (!(k in o)) o[k] = null;
+    return o;
+  };
+  // working days and holidays are stored as arrays; older copies may send them as JSON text
+  const deskList = (v) => { if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { return null; } } return Array.isArray(v) ? v : null; };
+  const deskCal = (c) => {
+    if (!c || typeof c !== "object") return null;
+    const wd = deskList(c.work_days == null ? [1, 2, 3, 4, 5] : c.work_days);
+    if (!wd || !wd.length || wd.length > 7 || wd.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) throw err(400, "Invalid working days");
+    const hol = deskList(c.holidays == null ? [] : c.holidays);
+    if (!hol || hol.length > 500 || hol.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(String(d)))) throw err(400, "Invalid holidays");
+    return { work_days: [...new Set(wd)].sort(), holidays: [...new Set(hol.map(String))].sort() };
+  };
+  on('POST', '/api/projects/(\\d+)/desktop/sync', async (m, q, b) => {
+    const P = P_(m[1], 'editor');
+    if (!b || !Array.isArray(b.base) || !Array.isArray(b.mine)) throw err(400, 'Send the downloaded schedule and your edited schedule');
+    if (b.base.length > 5000 || b.mine.length > 5000) throw err(413, 'This schedule is too large to sync');
+    const base = b.base.map(deskTask), mine = b.mine.map(deskTask);
+    const resolve = {};
+    for (const [k, v] of Object.entries(b.resolve && typeof b.resolve === 'object' ? b.resolve : {})) if (v === 'mine' || v === 'theirs') resolve[String(k)] = v;
+    const theirs = P.tasks.map((t) => { const o = { id: t.id }; for (const k of desk.FIELDS) o[k] = t[k] ?? null; return o; });
+    const r = desk.merge(base, mine, theirs, resolve);
+    // the working calendar merges the same way, as one item
+    const calNow = deskCal({ work_days: P.p.work_days, holidays: P.p.holidays });
+    const calBase = deskCal(b.base_calendar), calMine = deskCal(b.calendar);
+    let calNext = null;
+    if (calBase && calMine && JSON.stringify(calMine) !== JSON.stringify(calBase)) {
+      if (JSON.stringify(calNow) === JSON.stringify(calBase) || JSON.stringify(calNow) === JSON.stringify(calMine) || resolve.calendar === 'mine') calNext = calMine;
+      else if (resolve.calendar !== 'theirs') r.conflicts.push({ id: 'calendar', name: 'Working time', kind: 'calendar', fields: [{ field: 'calendar', base: calBase, mine: calMine, theirs: calNow }] });
+    }
+    if (r.conflicts.length) return { applied: false, conflicts: r.conflicts.slice(0, 200) };
+
+    const byOld = new Map(P.tasks.map((t) => [t.id, t]));
+    const idmap = {};
+    for (const tmp of r.added) idmap[tmp] = nid();
+    const real = (v) => (v == null ? null : typeof v === 'string' ? idmap[v] ?? null : v);
+    const ids = new Set(r.tasks.map((t) => real(t.id)));
+    const rows = r.tasks.map((t) => {
+      const id = real(t.id), old = byOld.get(id);
+      const row = old ? { ...old } : { id, b_start: null, b_end: null, source: 'desktop', conflict: 0 };
+      for (const k of desk.FIELDS) row[k] = t[k];
+      row.id = id;
+      row.name = String(row.name || '').trim() || 'New task';
+      row.parent_id = ids.has(real(t.parent_id)) && real(t.parent_id) !== id ? real(t.parent_id) : null;
+      row.deps = (t.deps || []).map((d) => ({ ...d, id: real(d.id) })).filter((d) => d.id != null && d.id !== id && ids.has(d.id));
+      row.links = Array.isArray(row.links) ? row.links : [];
+      row.mode = row.mode === 'manual' ? 'manual' : 'auto';
+      row.flag = row.flag ? 1 : 0; row.is_milestone = row.is_milestone ? 1 : 0;
+      row.progress = Number(row.progress) || 0; row.position = Number(row.position) || 0;
+      row.duration = row.is_milestone ? 0 : Math.max(0, Number(row.duration) || 0);
+      if (!row.start || !/^\d{4}-\d{2}-\d{2}$/.test(row.start)) row.start = P.p.start_date || TODAY();
+      return row;
+    });
+    const proj = calNext ? rawProject({ p: { ...P.p, ...calNext } }) : rawProject(P);
+    const bad = S.validateSchedule(rows, proj).find((i) => i.severity === 'error' && (i.code === 'link' || i.code === 'depth'));
+    if (bad) throw err(400, `${bad.task ? bad.task + ': ' : ''}${bad.message || bad.text || 'The schedule has a link or nesting problem'}`);
+    if (!r.changed && !r.added.length && !r.deleted && !calNext) return { applied: true, idmap, unchanged: true, ...scheduleResponse(P) };
+    if (calNext) { P.p.work_days = calNext.work_days; P.p.holidays = calNext.holidays; }
+    P.tasks = rows.sort((a, z) => (a.position ?? 0) - (z.position ?? 0) || a.id - z.id);
+    recalc(P); recordVersion(P, 'edit');
+    const parts = [r.changed && `${r.changed} changed`, r.added.length && `${r.added.length} added`, r.deleted && `${r.deleted} deleted`, calNext && 'working time changed'].filter(Boolean);
+    audit(P, ACTOR(), 'desktop_sync', { summary: `Synced from the desktop app: ${parts.join(', ')}` });
+    return { applied: true, idmap, ...scheduleResponse(P) };
   });
 
   on('GET', '/api/projects/(\\d+)/inbox', async (m, q) => { const P = P_(m[1]); return paged(P.inbox, q, 'inbox', (r) => inboxView(P, r)); });

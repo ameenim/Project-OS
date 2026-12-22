@@ -64,3 +64,9 @@ label.f.set-pick { display: none; }
   .set-row:has(> .set-c > .switch) { grid-template-columns: minmax(0, 1fr) auto; }
   .set-c > .btn.danger { margin-inline-start: 0; }
 }
+
+/* Settings > You > Desktop app */
+.dk-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.dk-list li { display: flex; align-items: flex-start; gap: 8px; }
+.dk-list li svg { flex: none; color: var(--success); margin-block-start: 2px; }
+.dk-card .small { margin-block: 10px 0; }
