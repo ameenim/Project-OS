@@ -162,6 +162,7 @@ table.t tr:last-child td { border-bottom: 0; } table.t tr:hover td { background:
 .spinner { width: 18px; height: 18px; border: 2.5px solid var(--border-strong); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; vertical-align: -4px; } @keyframes spin { to { transform: rotate(360deg); } }
 .banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--radius); background: var(--primary-soft); border: 1px solid transparent; flex-wrap: wrap; }
 .banner.warn { background: var(--warning-soft); } .banner.ok { background: var(--success-soft); }
+.banner.dk-banner { padding: 7px 8px 7px 14px; padding-inline: 14px 8px; gap: 10px; font-size: 13px; } .banner.dk-banner .btn { padding-block: 5px; }
 .dotc { width: 10px; height: 10px; border-radius: 50%; display: inline-block; } .dotc.green { background: var(--success); } .dotc.amber { background: var(--warning); } .dotc.red { background: var(--danger); }
 .quote { font-size: var(--fs-small); color: var(--muted); border-inline-start: 3px solid var(--border-strong); padding: 2px 10px; margin-top: 6px; font-style: italic; }
 .conf { font-size: var(--fs-micro); font-weight:var(--fw); padding: 1px 7px; border-radius: var(--r-m); } .conf.hi { background: var(--success-soft); color: var(--success); } .conf.mid { background: var(--warning-soft); color: var(--warning); } .conf.lo { background: var(--danger-soft); color: var(--danger); }

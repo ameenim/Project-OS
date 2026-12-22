@@ -20,7 +20,7 @@ function page(roles) {
 }
 
 test('each role gets its own sections', async () => {
-  const you = ['profile', 'preferences', 'notifications', 'security', 'connections', 'agent-rules', 'data'];
+  const you = ['profile', 'preferences', 'desktop', 'notifications', 'security', 'connections', 'agent-rules', 'data'];
   const want = {
     '': [...you, 'billing'],
     project_manager: you,

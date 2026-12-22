@@ -3,9 +3,23 @@
   const { esc, t, icon, $, $$, api, toast, modal, confirmDlg, busy, state: S } = window.PM;
   const U = window.GanttUtil;
 
+
+  // A slim ribbon that points editors on Windows to the desktop app. "Not now" hides it for 30 days on this browser; the
+  // download also stays in Settings > You > Desktop app. Viewers and other systems never see it.
+  const DK_KEY = 'pm_desktop_banner_hidden', DK_DAYS = 30;
+  function deskBanner(el, p) {
+    if (!el) return;
+    let hidden = 0; try { hidden = Number(localStorage.getItem(DK_KEY)) || 0; } catch (e) { /* storage blocked: show it */ }
+    const onWindows = /Windows/i.test(navigator.userAgent);
+    if (p.can_edit === false || !onWindows || Date.now() - hidden < DK_DAYS * 864e5) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="banner mb dk-banner" role="region" aria-label="${esc(t('dk_title'))}">${icon('dl')}<div class="grow">${esc(t('dk_banner'))}</div><a class="btn primary" href="/download/desktop/windows" rel="noopener">${esc(t('dk_download'))}</a><button type="button" class="btn ghost" id="dkLater">${esc(t('dk_not_now'))}</button></div>`;
+    $('#dkLater', el).onclick = () => { try { localStorage.setItem(DK_KEY, String(Date.now())); } catch (e) { /* nothing to remember */ } el.innerHTML = ''; toast(t('dk_hidden')); };
+  }
+
   window.PM.views.tab_schedule = async function (root, p, q, token) {
-    root.innerHTML = `<div class="page wide" style="padding-top:16px"><div class="sv-bar"><div class="seg" id="svSeg" role="group" aria-label="${esc(t('b_view_label'))}"><button type="button" data-v="gantt">${icon('list')}${esc(t('b_view_gantt'))}</button><button type="button" data-v="board">${icon('grid')}${esc(t('b_view_board'))}</button></div></div><div id="schedBanner"></div><div id="gt"></div><div id="bd" hidden></div></div>`;
+    root.innerHTML = `<div class="page wide" style="padding-top:16px"><div class="sv-bar"><div class="seg" id="svSeg" role="group" aria-label="${esc(t('b_view_label'))}"><button type="button" data-v="gantt">${icon('list')}${esc(t('b_view_gantt'))}</button><button type="button" data-v="board">${icon('grid')}${esc(t('b_view_board'))}</button></div></div><div id="deskBanner"></div><div id="schedBanner"></div><div id="gt"></div><div id="bd" hidden></div></div>`;
     let data = await api('GET', `/api/projects/${p.id}/schedule`);
+    deskBanner($('#deskBanner', root), p);
     const undoStack = [];
     const base = `/api/projects/${p.id}`;
     let g;

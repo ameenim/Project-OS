@@ -1,0 +1,66 @@
+{
+  "name": "project-os-desktop",
+  "productName": "Project OS",
+  "version": "1.0.0",
+  "description": "Project OS desktop schedule app: plan offline and sync with the Project OS platform",
+  "main": "main.js",
+  "private": true,
+  "author": "Project OS",
+  "scripts": {
+    "shared": "node scripts/copy-shared.js",
+    "start": "npm run shared && electron .",
+    "test": "npm run shared && node scripts/smoke.js",
+    "dist": "npm run shared && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "build": {
+    "appId": "io.projectos.desktop",
+    "productName": "Project OS",
+    "copyright": "Project OS",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "posx",
+        "name": "Project OS schedule",
+        "description": "Project OS schedule",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "ProjectOS-Desktop-Setup.${ext}",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Project OS"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

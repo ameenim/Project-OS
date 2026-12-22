@@ -2,6 +2,8 @@
 window.PM = window.PM || {};
 PM.I18N = {
 en: {
+dk_banner: "Plan faster in the desktop app. It works offline and syncs with Project OS.", dk_download: "Download for Windows", dk_not_now: "Not now", dk_hidden: "Hidden for 30 days. The download is also in Settings.",
+dk_title: "Desktop app", dk_sub: "Plan schedules on your Windows computer, with or without internet.", dk_p1: "Sign in once and pick any project you can edit. Your changes sync when you are online.", dk_p2: "Work on schedules saved on your computer without signing in.", dk_p3: "Save for Microsoft Project, Excel, CSV and PDF.", dk_windows_only: "Available for Windows 10 and 11. A Mac version is not available yet.",
 b_view_gantt: 'Gantt', b_view_board: 'Board', b_view_label: 'Schedule view', b_todo: 'To do', b_prog: 'In progress', b_done: 'Done',
 b_search: 'Search tasks, numbers or owners', b_phase: 'Phase', b_all_phases: 'All phases', b_all_owners: 'All owners', b_unassigned: 'Unassigned', b_late_only: 'Late only', b_clear: 'Clear filters', b_count: '{n} of {of} tasks',
 b_empty_todo: 'No tasks waiting to start.', b_empty_prog: 'Drag a card here when work starts.', b_empty_done: 'Finished tasks appear here.', b_show_more: 'Show {n} more',
@@ -641,6 +643,8 @@ wk_e_split_same: 'Split by a different field than the one you group by', wk_e_sp
 wk_calc_ratio: '{a} divided by {b}', wk_calc_pct: '{a} as a percent of {b}', wk_calc_diff: '{a} minus {b}', wk_calc_sum: '{a} plus {b}', wk_calc_product: '{a} times {b}', wk_agg_median: 'Median {field}', wk_agg_distinct: 'Different values of {field}', wk_agg_stdev: 'Standard deviation of {field}', wk_quarter: 'Q{q} {y}', wk_to: '{a} to {b}'
 },
 ar: {
+dk_banner: "خطط أسرع في تطبيق سطح المكتب. يعمل دون اتصال ويتزامن مع Project OS.", dk_download: "تنزيل لنظام Windows", dk_not_now: "ليس الآن", dk_hidden: "مخفي لمدة 30 يوما. رابط التنزيل موجود أيضا في الإعدادات.",
+dk_title: "تطبيق سطح المكتب", dk_sub: "خطط الجداول على جهاز Windows، مع اتصال بالإنترنت أو بدونه.", dk_p1: "سجل الدخول مرة واحدة واختر أي مشروع يمكنك تعديله. تتزامن تغييراتك عند الاتصال.", dk_p2: "اعمل على الجداول المحفوظة على جهازك دون تسجيل الدخول.", dk_p3: "احفظ بصيغة Microsoft Project وExcel وCSV وPDF.", dk_windows_only: "متاح لنظام Windows 10 و11. لا يتوفر إصدار Mac بعد.",
 b_view_gantt: 'مخطط جانت', b_view_board: 'اللوحة', b_view_label: 'عرض الجدول', b_todo: 'قيد الانتظار', b_prog: 'قيد التنفيذ', b_done: 'مكتملة',
 b_search: 'ابحث عن مهمة أو رقم أو مسؤول', b_phase: 'المرحلة', b_all_phases: 'كل المراحل', b_all_owners: 'كل المسؤولين', b_unassigned: 'بلا مسؤول', b_late_only: 'المتأخرة فقط', b_clear: 'مسح التصفية', b_count: '{n} من {of} مهمة',
 b_empty_todo: 'لا توجد مهام بانتظار البدء.', b_empty_prog: 'اسحب بطاقة إلى هنا عند بدء العمل.', b_empty_done: 'تظهر هنا المهام المنجزة.', b_show_more: 'عرض {n} إضافية',

@@ -124,7 +124,7 @@
   const only = (...r) => roles().length > 0 && roles().every((x) => r.includes(x));
   const noBill = () => only('pmo_director', 'program_manager', 'viewer', 'auditor');
   const YOU = [
-    ['profile', 'st_profile'], ['preferences', 'st_preferences'], ['notifications', 'st_notifications'], ['security', 'st_security'],
+    ['profile', 'st_profile'], ['preferences', 'st_preferences'], ['desktop', 'dk_title', () => !only('auditor')], ['notifications', 'st_notifications'], ['security', 'st_security'],
     ['connections', 'st_connections', () => !only('auditor')], ['agent-rules', 'st_agent_rules', () => !only('viewer', 'auditor')], ['data', 'st_data', () => !only('auditor')],
     // a person in an organization sees their own plan only when they pay for one, or when a link about it brought them here
     ['billing', 'st_billing', (cur) => !noBill() && (!roles().length || cur === 'billing' || !!(PM.billing && PM.billing.info().paid))],
@@ -193,6 +193,12 @@
         ${row(t('appearance'), '', `<select id="acTheme">${opt('light', t('light'), S.theme)}${opt('dark', t('dark'), S.theme)}</select>`, 'acTheme')}</div>`;
       $('#acLang', el).onchange = (e) => PM.setPref({ language: e.target.value });
       $('#acTheme', el).onchange = (e) => PM.setPref({ theme: e.target.value });
+    },
+    // the desktop schedule app: what it does and where to get it. The installer comes from the platform download address.
+    desktop(el) {
+      const li = (k) => `<li>${icon('check')}<span>${esc(t(k))}</span></li>`;
+      el.innerHTML = `${head(t('dk_title'), t('dk_sub'))}<div class="card set-card dk-card"><ul class="dk-list">${li('dk_p1')}${li('dk_p2')}${li('dk_p3')}</ul>
+        <div class="row"><a class="btn primary" href="/download/desktop/windows" rel="noopener">${icon('dl')}${esc(t('dk_download'))}</a></div><p class="small muted">${esc(t('dk_windows_only'))}</p></div>`;
     },
     notifications(el) { el.innerHTML = head(t('st_notifications'), t('st_notifications_p')) + PM.email.accountCard(); return PM.email.bindAccount(el); },
     security(el) {
