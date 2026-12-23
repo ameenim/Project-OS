@@ -34,7 +34,7 @@ async function signIn(o) {
   let server; try { server = cleanServer(o && o.server); } catch (e) { return { ok: false, error: e.message }; }
   const email = String((o && o.email) || '').trim(), password = String((o && o.password) || '');
   if (!email || !password) return { ok: false, error: 'Enter your email and password' };
-  const r = await request(server, 'POST', '/api/auth/login', { email, password });
+  const r = await request(server, 'POST', '/api/auth/login', { email, password, client: 'desktop' });
   if (r.status !== 200 || !r.data || !r.data.token) return { ok: false, error: (r.data && r.data.error) || 'Sign in failed' };
   const user = { id: r.data.user.id, name: r.data.user.name, email: r.data.user.email };
   store.setAuth({ server, token: r.data.token, user });

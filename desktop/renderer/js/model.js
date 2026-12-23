@@ -81,7 +81,7 @@ const Doc = {
     let created = null;
     this.change(o.is_milestone ? 'Insert milestone' : 'Insert task', (d) => {
       const ref = beforeId != null ? this.task(beforeId) : null;
-      const t = this.blankTask({ ...o, parent_id: ref ? ref.parent_id : null });
+      const t = this.blankTask({ ...o, parent_id: ref ? ref.parent_id : (o.parent_id ?? null) });
       const startRef = ref ? this.byId.get(ref.id) : this.computed.filter((c) => !c.summary).slice(-1)[0];
       if (startRef && startRef.start) t.start = startRef.start;
       if (t.is_milestone) t.duration = 0;
@@ -94,13 +94,27 @@ const Doc = {
     return created;
   },
   update(id, fields, label = 'Edit task') { return this.change(label, () => { const t = this.task(id); if (!t) return false; Object.assign(t, fields); if (t.is_milestone) t.duration = 0; }); },
-  remove(ids) {
+  // bridge: a task that waited for a deleted one waits for what the deleted one waited for, so the chain stays whole
+  remove(ids, { bridge = false } = {}) {
     return this.change(ids.length > 1 ? `Delete ${ids.length} tasks` : 'Delete task', (d) => {
       const kill = new Set();
       const add = (id) => { kill.add(id); for (const t of d.tasks) if (t.parent_id === id) add(t.id); };
       ids.forEach(add);
-      d.tasks = d.tasks.filter((t) => !kill.has(t.id));
-      for (const t of d.tasks) t.deps = (t.deps || []).filter((x) => !kill.has(x.id));
+      d.tasks = this.withoutTasks(kill, bridge);
+    });
+  },
+  withoutTasks(kill, bridge) {
+    const all = new Map(this.d.tasks.map((t) => [t.id, t]));
+    // the tasks a deleted task waited for, looking through other deleted tasks
+    const isAncestor = (id, t) => { for (let p = t.parent_id; p != null; p = (all.get(p) || {}).parent_id) if (p === id) return true; return false; };
+    const upstream = (id, seen = new Set()) => { if (seen.has(id)) return []; seen.add(id); const t = all.get(id); return (t ? t.deps || [] : []).flatMap((x) => (kill.has(x.id) ? upstream(x.id, seen) : [x.id])); };
+    return this.d.tasks.filter((t) => !kill.has(t.id)).map((t) => {
+      const deps = [];
+      for (const x of t.deps || []) {
+        if (!kill.has(x.id)) { if (!deps.some((y) => y.id === x.id)) deps.push(x); continue; }
+        if (bridge) for (const p of upstream(x.id)) if (p !== t.id && !isAncestor(p, t) && !deps.some((y) => y.id === p)) deps.push({ id: p, type: 'FS', lag: 0 });
+      }
+      return { ...t, deps };
     });
   },
   // Project rules: indent puts the task under the task above it; outdent moves it one level up
@@ -127,6 +141,21 @@ const Doc = {
       const sib = d.tasks.filter((x) => (x.parent_id ?? null) === (t.parent_id ?? null)).sort((a, b) => a.position - b.position);
       const i = sib.indexOf(t), j = i + dir; if (j < 0 || j >= sib.length) return false;
       const o = sib[j]; const p = t.position; t.position = o.position; o.position = p;
+    });
+  },
+  // drag and drop in the sheet: the task (with its subtasks) goes above another row and joins that row's summary
+  moveBefore(id, beforeId) {
+    const t = this.task(id); if (!t) return false;
+    const ref = beforeId != null ? this.task(beforeId) : null;
+    const under = (x, top) => { for (let p = x; p != null; p = (this.task(p) || {}).parent_id) if (p === top) return true; return false; };
+    if (ref && under(ref.id, id)) return { error: 'A task cannot be moved inside its own subtasks' };
+    return this.change('Move task', (d) => {
+      t.parent_id = ref ? ref.parent_id : null;
+      const at = ref ? ref.position ?? 0 : d.tasks.reduce((m, x) => Math.max(m, x.position ?? 0), -1) + 1;
+      for (const x of d.tasks) if (x !== t && (x.position ?? 0) >= at) x.position = (x.position ?? 0) + 1;
+      t.position = at;
+      // a task cannot link to its own summary
+      for (let p = t.parent_id; p != null; p = (this.task(p) || {}).parent_id) { const s = this.task(p); t.deps = (t.deps || []).filter((x) => x.id !== p); if (s) s.deps = (s.deps || []).filter((x) => x.id !== id); }
     });
   },
   link(ids) {

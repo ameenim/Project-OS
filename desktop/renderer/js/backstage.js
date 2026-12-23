@@ -46,11 +46,11 @@ async function newProject() {
   closeBackstage();
   const r = await dialog({ title: 'New Project', width: 420, buttons: [{ id: 'ok', label: 'Create', primary: true }, { id: 'cancel', label: 'Cancel' }],
     body: `<label class="fld"><span>Project name</span><input id="npName" value="Project1" maxlength="200"></label>
-      <label class="fld"><span>Start date</span><input id="npStart" type="date" value="${todayStr()}"></label>
+      <div class="fld"><span>Start date</span>${dateField('npStart', todayStr())}</div>
       <label class="fld"><span>Working week</span><select id="npDays"><option value="0,1,2,3,4">Sunday to Thursday</option><option value="1,2,3,4,5">Monday to Friday</option><option value="0,1,2,3,4,5,6">Every day</option></select></label>
       <p class="muted small">Saved as a file on this computer. No sign in needed.</p>`,
     onOpen: (api) => { $('#npDays', api.el).value = (App.prefs.defaultDays || [0, 1, 2, 3, 4]).join(','); },
-    onButton: (b, api) => b === 'ok' ? { name: $('#npName', api.el).value.trim() || 'Project1', start: $('#npStart', api.el).value || todayStr(), workDays: $('#npDays', api.el).value.split(',').map(Number) } : undefined });
+    onButton: (b, api) => b === 'ok' ? { name: $('#npName', api.el).value.trim() || 'Project1', start: dateOf($('#npStart', api.el)) || todayStr(), workDays: $('#npDays', api.el).value.split(',').map(Number) } : undefined });
   if (!r) return;
   const d = Doc.blank(r); Doc.load(d); App.tab = 'task'; Doc.setDirty(false); renderAll();
   toast('Type a task name in the first row to start');
@@ -191,6 +191,20 @@ async function switcher() {
 }
 
 // ---------- sync ----------
+// A 404 with the plain "Not found" means the address is unknown to the server: the project is there but the server
+// is older than the desktop app. Anything else is the server's own reason.
+async function serverTooOld(d) {
+  const p = await DESK.api('GET', `/api/projects/${d.link.project_id}/schedule`);
+  return p.status === 200;
+}
+async function platformError(r, fallback) {
+  const msg = r && r.data && r.data.error;
+  if (r && r.status === 404 && (!msg || msg === 'Not found') && Doc.d && Doc.d.link && (await serverTooOld(Doc.d))) return 'Your project is there, but this Project OS server does not have the desktop sync yet. Ask your administrator to update Project OS, then sync again.';
+  if (r && r.status === 403) return msg || 'You do not have edit access to this project.';
+  if (r && r.status === 409) return msg || 'The project is closed or changed in a way that needs a fresh copy.';
+  if (r && r.status === 0) return msg || 'Project OS could not be reached.';
+  return msg || fallback;
+}
 async function syncNow({ quiet = false, resolve = {} } = {}) {
   const d = Doc.d; if (!d || d.kind !== 'platform' || App.syncing) return false;
   if (!App.online) { if (!quiet) toast('You are offline. Your changes are kept on this computer.'); return false; }
@@ -203,7 +217,7 @@ async function syncNow({ quiet = false, resolve = {} } = {}) {
   App.syncing = false; renderStatus();
   if (r.status === 401) { App.auth = await DESK.auth(); renderChrome(); if (!quiet && await signInDialog('Your sign in has expired. Sign in again to sync.')) return syncNow({ resolve }); return false; }
   if (r.status === 0) { if (!quiet) toast(r.data.error, 'bad'); return false; }
-  if (r.status === 403 || r.status === 404 || r.status === 409) { await ask('Project OS did not accept the changes.', { detail: `${(r.data && r.data.error) || 'You may no longer have edit access to this project.'}\n\nYour changes stay in the offline copy on this computer.`, buttons: ['OK'], type: 'warning' }); return false; }
+  if (r.status === 403 || r.status === 404 || r.status === 409) { if (!quiet) await ask(r.status === 404 && (await serverTooOld(d)) ? 'Project OS needs an update before the desktop app can sync.' : 'Project OS did not accept the changes.', { detail: `${await platformError(r, 'You may no longer have edit access to this project.')}\n\nYour changes stay in the offline copy on this computer.`, buttons: ['OK'], type: 'warning' }); return false; }
   if (r.status !== 200) { await ask('The sync did not finish.', { detail: `${(r.data && r.data.error) || 'Something went wrong on the platform.'}\n\nYour changes stay in the offline copy. Fix the problem and sync again.`, buttons: ['OK'], type: 'error' }); return false; }
   if (r.data.applied === false) { const choice = await conflictDialog(r.data.conflicts); if (!choice) return false; return syncNow({ resolve: choice }); }
   // adopt the platform's merged schedule as the new base; keep the selection on the same tasks
@@ -215,7 +229,7 @@ async function syncNow({ quiet = false, resolve = {} } = {}) {
   Doc.load(fresh); UI.sel = new Set(sel); UI.active.id = sel[0] ?? null;
   await DESK.writeCopy(fresh.link.key, Doc.toCopy());
   renderAll(); $('#gridBody').scrollTop = scroll[0]; $('#chartBody').scrollTop = scroll[0]; $('#chartBody').scrollLeft = scroll[1];
-  toast(r.data.unchanged ? 'Up to date with Project OS' : 'Synced with Project OS', 'ok');
+  if (!quiet) toast(r.data.unchanged ? 'Up to date with Project OS' : 'Synced with Project OS', 'ok');
   return true;
 }
 const showVal = (field, v) => {
@@ -339,7 +353,7 @@ async function taskInfo(id, tab = 'general') {
     buttons: ro ? [{ id: 'cancel', label: 'Close' }] : [{ id: 'ok', label: 'OK', primary: true }, { id: 'cancel', label: 'Cancel' }],
     body: `<div data-pane="general"><label class="fld"><span>Name</span><input id="tiName" value="${esc(t.name)}" maxlength="300" ${ro ? 'disabled' : ''}></label>
         <div class="row3"><label class="fld"><span>Duration (working days)</span><input id="tiDur" value="${t.is_milestone ? 0 : t.duration}" ${ro || sum ? 'disabled' : ''}></label><label class="fld"><span>% Complete</span><input id="tiPct" type="number" min="0" max="100" value="${t.progress || 0}" ${ro || sum ? 'disabled' : ''}></label><label class="fld"><span>Resource</span><input id="tiRes" value="${esc(t.assignee || '')}" ${ro ? 'disabled' : ''}></label></div>
-        <div class="row3"><label class="fld"><span>Start</span><input id="tiStart" type="date" value="${esc(c.start || '')}" ${ro || sum ? 'disabled' : ''}></label><label class="fld"><span>Finish</span><input type="date" value="${esc(c.finish || '')}" disabled></label><label class="fld"><span>Schedule mode</span><select id="tiMode" ${ro || sum ? 'disabled' : ''}><option value="auto">Auto Scheduled</option><option value="manual" ${t.mode === 'manual' ? 'selected' : ''}>Manually Scheduled</option></select></label></div>
+        <div class="row3"><div class="fld"><span>Start</span>${dateField('tiStart', c.start, ro || sum)}</div><div class="fld"><span>Finish</span>${dateField('tiFinish', c.finish, ro || sum || c.is_milestone)}</div><label class="fld"><span>Schedule mode</span><select id="tiMode" ${ro || sum ? 'disabled' : ''}><option value="auto">Auto Scheduled</option><option value="manual" ${t.mode === 'manual' ? 'selected' : ''}>Manually Scheduled</option></select></label></div>
         <label class="chk"><input type="checkbox" id="tiMs" ${t.is_milestone ? 'checked' : ''} ${ro || sum ? 'disabled' : ''}> Mark as milestone</label><label class="chk"><input type="checkbox" id="tiFlag" ${t.flag ? 'checked' : ''} ${ro ? 'disabled' : ''}> Flag for follow up</label>
         ${c.critical ? '<p><span class="chip bad">On the critical path</span></p>' : ''}${c.late ? '<p><span class="chip warn">Late</span></p>' : ''}</div>
       <div data-pane="pred" hidden><table class="tb"><thead><tr><th>ID</th><th>Task Name</th><th>Type</th><th>Lag (days)</th><th></th></tr></thead><tbody id="tiPreds">${predRows(t.deps || [])}</tbody></table>${ro ? '' : '<button type="button" class="btn" id="tiAddPred" style="margin-top:8px">Add predecessor</button>'}<p class="muted small">FS finish to start, SS start to start, FF finish to finish, SF start to finish. Use a negative lag for lead time.</p></div>
@@ -362,7 +376,11 @@ async function taskInfo(id, tab = 'general') {
           const ms = api.$('#tiMs').checked; const dur = parseDuration(v('#tiDur')); if (dur == null) throw new Error('Enter a duration like 5, 2w or 1mo');
           const pct = Math.round(Number(v('#tiPct'))); if (!(pct >= 0 && pct <= 100)) throw new Error('% Complete is a number from 0 to 100');
           Object.assign(f, { is_milestone: ms || dur === 0 ? 1 : 0, duration: ms ? 0 : dur, progress: pct, mode: v('#tiMode') });
-          if (v('#tiStart') && v('#tiStart') !== c.start) f.start = v('#tiStart');
+          const st = dateOf(api.$('#tiStart')), fi = dateOf(api.$('#tiFinish'));
+          if (api.$('#tiStart').value.trim() && !st) throw new Error('Enter a start date, for example 12 Oct 2026');
+          if (st && st !== c.start) f.start = st;
+          // a new finish sets the duration, counted in working days from the start
+          if (fi && fi !== c.finish && !ms) { if (fi < (st || c.start)) throw new Error('The finish cannot be before the start'); f.duration = Math.max(1, S.countWork(st || c.start, fi, S.calendar(Doc.proj()))); f.is_milestone = 0; }
         }
         const deps = api.$$('#tiPreds tr').map((tr) => { const n = $('.pr-id', tr).value.trim(); if (!n) return null; const pid = Doc.idOfRow(Number(n)); if (!pid) throw new Error(`There is no task with ID ${n}`); return { id: pid, type: $('.pr-type', tr).value, lag: Math.round(Number($('.pr-lag', tr).value) || 0) }; }).filter(Boolean);
         const errs = S.validateLinks(Doc.d.tasks, id, deps); if (errs.length) throw new Error(errs[0]);
@@ -387,10 +405,10 @@ async function projectInfo() {
   const r = await dialog({ title: `Project Information for "${d.project.name}"`, width: 480,
     buttons: ro ? [{ id: 'cancel', label: 'Close' }] : [{ id: 'ok', label: 'OK', primary: true }, { id: 'cancel', label: 'Cancel' }],
     body: `<label class="fld"><span>Name</span><input id="piName" value="${esc(d.project.name)}" ${ro ? 'disabled' : ''}></label>
-      <div class="row2"><label class="fld"><span>Start date</span><input id="piStart" type="date" value="${esc(d.project.start_date || '')}" ${ro ? 'disabled' : ''}></label><label class="fld"><span>Finish date</span><input type="date" value="${esc(ends[ends.length - 1] || '')}" disabled></label></div>
+      <div class="row2"><div class="fld"><span>Start date</span>${dateField('piStart', d.project.start_date, ro)}</div><div class="fld"><span>Finish date</span>${dateField('piFinish', ends[ends.length - 1], true)}</div></div>
       <dl class="kv"><dt>Tasks</dt><dd>${leaves.length}</dd><dt>Complete</dt><dd>${leaves.filter((c) => c.progress >= 100).length}</dd><dt>Late</dt><dd>${leaves.filter((c) => c.late).length}</dd><dt>Critical</dt><dd>${leaves.filter((c) => c.critical).length}</dd></dl>
       ${d.kind === 'platform' ? '<p class="muted small">The name and start date of a Project OS project are changed on the platform.</p>' : ''}`,
-    onButton: (b, api) => (b === 'ok' ? { name: api.$('#piName').value.trim() || d.project.name, start: api.$('#piStart').value || d.project.start_date } : undefined) });
+    onButton: (b, api) => (b === 'ok' ? { name: api.$('#piName').value.trim() || d.project.name, start: dateOf(api.$('#piStart')) || d.project.start_date } : undefined) });
   if (r) Doc.change('Project information', () => { d.project.name = r.name; d.project.start_date = r.start; });
 }
 async function workingTime() {
@@ -399,10 +417,10 @@ async function workingTime() {
   const list = () => hol.map((h) => `<tr><td>${esc(fdate(h))}</td>${ro ? '' : `<td style="width:90px"><button type="button" class="btn" data-delhol="${h}" style="min-width:0">Remove</button></td>`}</tr>`).join('') || '<tr><td class="muted">No holidays</td></tr>';
   const r = await dialog({ title: 'Change Working Time', width: 520, buttons: ro ? [{ id: 'cancel', label: 'Close' }] : [{ id: 'ok', label: 'OK', primary: true }, { id: 'cancel', label: 'Cancel' }],
     body: `<h3 style="margin:0 0 6px">Working days</h3><div style="display:flex;gap:10px;flex-wrap:wrap">${WD.map((w, i) => `<label class="chk"><input type="checkbox" class="wtDay" value="${i}" ${(d.project.work_days || []).includes(i) ? 'checked' : ''} ${ro ? 'disabled' : ''}> ${w}</label>`).join('')}</div>
-      <h3 style="margin:14px 0 6px">Holidays and exceptions</h3>${ro ? '' : '<div style="display:flex;gap:6px;margin-bottom:6px"><input type="date" class="in" id="wtNew"><button type="button" class="btn" id="wtAdd">Add</button></div>'}
+      <h3 style="margin:14px 0 6px">Holidays and exceptions</h3>${ro ? '' : `<div style="display:flex;gap:6px;margin-bottom:6px"><div style="width:190px">${dateField('wtNew', null)}</div><button type="button" class="btn" id="wtAdd">Add</button></div>`}
       <div style="max-height:220px;overflow:auto"><table class="tb" id="wtList">${list()}</table></div>`,
     onOpen: (api) => api.el.addEventListener('click', (e) => {
-      if (e.target.id === 'wtAdd') { const v = api.$('#wtNew').value; if (v && !hol.includes(v)) { hol.push(v); hol.sort(); api.$('#wtList').innerHTML = list(); } }
+      if (e.target.id === 'wtAdd') { const v = dateOf(api.$('#wtNew')); if (v && !hol.includes(v)) { hol.push(v); hol.sort(); api.$('#wtList').innerHTML = list(); api.$('#wtNew').value = ''; } }
       const del = e.target.closest('[data-delhol]'); if (del) { hol = hol.filter((h) => h !== del.dataset.delhol); api.$('#wtList').innerHTML = list(); }
     }),
     onButton: (b, api) => { if (b !== 'ok') return undefined; const days = api.$$('.wtDay:checked').map((x) => Number(x.value)); if (!days.length) { ask('Choose at least one working day.', { buttons: ['OK'], type: 'warning' }); return false; } return { days, hol }; } });
@@ -420,16 +438,6 @@ async function setBaseline() {
   }
   if (await ask('Set a baseline for the whole project?', { detail: d.baselines && d.baselines.length ? `This adds baseline ${d.baselines.length + 1}. The Tracking Gantt compares against the newest one.` : 'The baseline saves today\'s start and finish of every task, so you can track slips later.', buttons: ['Set Baseline', 'Cancel'] }) !== 0) return;
   Doc.setBaseline(); toast('Baseline set', 'ok');
-}
-async function scheduleCheck() {
-  const d = Doc.d;
-  let r; try { r = S.checkSchedule(d.tasks, Doc.proj(), { items: d.items || [], today: todayStr(), hasBaseline: d.tasks.some((t) => t.b_start) }); } catch (e) { return ask('The check could not run.', { detail: e.message, buttons: ['OK'], type: 'error' }); }
-  const sc = r.stats.score; const label = sc >= 85 ? ['ok', 'Healthy'] : sc >= 60 ? ['warn', 'Needs attention'] : ['bad', 'At risk'];
-  const text = (i) => esc(i.message || i.code.replace(/_/g, ' '));
-  await dialog({ title: 'Schedule Check', width: 640, buttons: [{ id: 'cancel', label: 'Close' }],
-    body: `<div style="display:flex;gap:18px;align-items:center;margin-bottom:10px"><div class="score">${sc}</div><div><span class="chip ${label[0]}">${label[1]}</span><div class="muted small" style="margin-top:4px">${r.errors} errors · ${r.warnings} warnings · ${r.infos} notes</div></div></div>
-      <div style="max-height:380px;overflow:auto">${r.issues.length ? r.issues.map((i) => `<div class="issue" data-goto="${i.task_id ?? ''}"><span class="sev ${i.severity}"></span><div><b>${esc(i.task || 'Project')}</b><div>${text(i)}</div></div></div>`).join('') : '<p>No problems found.</p>'}</div><p class="muted small">Double click a line to go to the task.</p>`,
-    onOpen: (api) => api.el.addEventListener('dblclick', (e) => { const g = e.target.closest('[data-goto]'); if (g && g.dataset.goto) { const id = Number(g.dataset.goto); api.close(null); if (Doc.byId.has(id)) select(id); } }) });
 }
 async function versions() {
   const d = Doc.d;
@@ -477,39 +485,6 @@ async function versions() {
   Doc.change(`Restore ${v.label}`, (dd) => { dd.tasks = JSON.parse(JSON.stringify(v.tasks)); dd.project = { ...dd.project, work_days: v.project.work_days, holidays: v.project.holidays }; });
 }
 function linkItems(id) { taskInfo(id, 'links'); }
-// one line per assistant action, from the names the platform sends with it
-function assistTitle(x) {
-  const q = (v) => `"${v || "?"}"`;
-  if (x.type === "dep") return `Link ${q(x.pred_name)} before ${q(x.task_name)}`;
-  if (x.type === "link") return `Link ${x.kind || "item"} ${q(x.item_title)} to ${(x.task_names || []).map(q).join(", ")}`;
-  if (x.type === "duration") return `Set milestone ${q(x.task_name)} to 0 days`;
-  if (x.type === "unlink") return `Remove the broken link on ${q(x.task_name)}`;
-  if (x.type === "close") return `Close ${x.kind || "item"} ${q(x.item_title)}`;
-  return "Schedule fix";
-}
-async function assistant() {
-  const d = Doc.d;
-  if (!(await syncNow())) return;
-  App.syncing = true; renderStatus(); toast('The assistant is reading the schedule…');
-  const r = await DESK.api('POST', `/api/projects/${d.link.project_id}/schedule/assist`, {});
-  App.syncing = false; renderStatus();
-  if (r.status !== 200) return ask('The assistant could not run.', { detail: (r.data && r.data.error) || '', buttons: ['OK'], type: 'error' });
-  await syncNow({ quiet: true });
-  const a = r.data;
-  const pick = await dialog({ title: 'Schedule Assistant', width: 640,
-    buttons: [{ id: 'apply', label: 'Apply selected', primary: true, disabled: !(a.suggestions || []).length }, ...(a.token ? [{ id: 'undo', label: 'Undo what was applied' }] : []), { id: 'cancel', label: 'Close' }],
-    body: `${(a.applied || []).length ? `<p><span class="chip ai">${icon('ai', 12)} Applied ${a.applied.length}</span> fixes the assistant was sure about:</p>${a.applied.map((x) => `<div class="ai-s"><div class="grow"><b>${esc(assistTitle(x))}</b><div class="small muted">${esc(x.reason || '')}</div></div></div>`).join('')}` : ''}
-      ${(a.suggestions || []).length ? `<p>Suggestions to review:</p>${a.suggestions.map((x) => `<label class="ai-s"><input type="checkbox" class="aiPick" value="${esc(x.key)}" checked><div class="grow"><b>${esc(assistTitle(x))}</b><div class="small muted">${esc(x.reason || '')}</div></div><span class="chip">${Math.round((x.confidence || 0) * 100)}%</span></label>`).join('')}` : ''}
-      ${!(a.applied || []).length && !(a.suggestions || []).length ? '<p>The assistant found nothing to fix.</p>' : ''}<p class="muted small">${esc(({ unavailable: 'The AI was not available, so these come from the schedule rules only.', budget: 'Your organization has used its AI allowance, so these come from the schedule rules only.', bad_key: 'The AI is not set up for your organization, so these come from the schedule rules only.' })[a.note] || '')}</p>`,
-    onButton: (b, api) => (b === 'apply' ? { apply: api.$$('.aiPick:checked').map((x) => x.value) } : b === 'undo' ? { undo: true } : undefined) });
-  if (!pick) return;
-  if (pick.undo) { const u = await DESK.api('POST', `/api/projects/${d.link.project_id}/schedule/assist/undo`, { token: a.token }); if (u.status === 200) { await syncNow({ quiet: true }); toast('Undid the assistant fixes', 'ok'); } return; }
-  const actions = (a.suggestions || []).filter((x) => pick.apply.includes(x.key)).map(({ key, ...x }) => x);
-  if (!actions.length) return;
-  const ap = await DESK.api('POST', `/api/projects/${d.link.project_id}/schedule/assist/apply`, { actions });
-  if (ap.status !== 200) return ask('The suggestions were not applied.', { detail: (ap.data && ap.data.error) || '', buttons: ['OK'], type: 'error' });
-  await syncNow({ quiet: true }); toast(`Applied ${ap.data.applied} suggestion${ap.data.applied === 1 ? '' : 's'}`, 'ok');
-}
 function findBar() {
   let bar = $('.findbar');
   if (!bar) { bar = document.createElement('div'); bar.className = 'findbar'; bar.innerHTML = `${icon('find', 14)}<input class="in" id="findIn" placeholder="Find task" style="width:200px"><span class="muted small" id="findN"></span><button type="button" class="btn" id="findX" style="min-width:0">Close</button>`; $('#work').appendChild(bar); }

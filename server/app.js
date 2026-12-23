@@ -312,11 +312,15 @@ async function createApp(opts = {}) {
         // a super admin address cannot be claimed by signing up, so nobody can take the admin account by registering first
         if (ops.isReservedEmail(body && body.email) && process.env.SUPER_ADMIN_ALLOW_REGISTER !== '1') { secLog.log('reserved_email', { ip, path: p, throttleMs: 60e3 }); return json(res, 403, { error: 'This email address is reserved. Contact the administrator.' }); }
       }
-      const r = kind === 'register' ? await auth.register(body) : await auth.login(body, ip);
-      if (kind === 'register') { const u0 = await auth.userForToken(r.token); await ops.ensureSubscription(u0.id); await ops.bootstrapSuperAdmins(); secLog.log('register', { ip, userId: u0.id, path: p }); email.sendVerification(u0.id).catch((e) => { if (!email.missing(e)) console.error('confirmation email', e.message); }); }
-      const user = await auth.userForToken(r.token);
       // The web app sends X-Session-Mode: cookie and never receives the token itself. Scripts without that header get it as before.
       const web = String(req.headers['x-session-mode'] || '').toLowerCase() === 'cookie';
+      // The Windows desktop app asks for a session that stays signed in (see auth.js). It gets the token only, never a
+      // cookie, so a browser can never hold one of these sessions.
+      const desktop = kind === 'login' && !web && body.client === 'desktop';
+      const r = kind === 'register' ? await auth.register(body) : await auth.login(body, ip, { desktop });
+      if (kind === 'register') { const u0 = await auth.userForToken(r.token); await ops.ensureSubscription(u0.id); await ops.bootstrapSuperAdmins(); secLog.log('register', { ip, userId: u0.id, path: p }); email.sendVerification(u0.id).catch((e) => { if (!email.missing(e)) console.error('confirmation email', e.message); }); }
+      const user = await auth.userForToken(r.token);
+      if (desktop) { secLog.log('desktop_sign_in', { ip, userId: user.id, path: p }); return json(res, 200, { token: r.token, user: api.userView(user) }); }
       return json(res, 200, web ? { user: api.userView(user) } : { token: r.token, user: api.userView(user) }, { 'Set-Cookie': sec.sessionCookies(req, r.token, await sessionSeconds()) });
     }
 
