@@ -1,11 +1,16 @@
 // Accounts and sessions. Passwords are hashed with scrypt and a per user salt. A session token is random,
 // only its SHA-256 hash is stored, and it expires after 30 days at most. The super admin also sets how many minutes a person can stay signed in (default 60),
 // counted from sign in. That limit is checked on every request, so changing it applies to people already signed in.
+// The Windows desktop app is the exception: a project manager signs in once and stays signed in. Its sessions are kept as
+// 'd:' plus the token hash, skip the minutes limit and last a year from their last use. Signing out, changing the password
+// and a suspension still end them. The prefix keeps this inside the existing sessions table, so no schema change is needed.
 'use strict';
 const crypto = require('crypto');
 const mailer = require('./mailer');
 
 const SESSION_DAYS = 30;
+const DESKTOP_DAYS = 365;
+const DESK = 'd:';
 const MAX_SESSIONS = 20;
 const DEFAULT_MINUTES = 60;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -49,9 +54,9 @@ function make(db, getSessionMinutes, hooks = {}) {
   const emit = (type, o) => { try { const r = hooks.event && hooks.event(type, o); if (r && r.catch) r.catch(() => {}); } catch (e) { /* logging never blocks a sign in */ } };
   const emailForLog = (e) => (EMAIL_RE.test(e) && e.length <= 200 ? e : '[not an email]');
   const minutesNow = async () => { try { const m = Number(await getSessionMinutes()); return Number.isFinite(m) && m >= 1 ? m : DEFAULT_MINUTES; } catch (e) { return DEFAULT_MINUTES; } };
-  async function newSession(userId) {
+  async function newSession(userId, { desktop = false } = {}) {
     const token = crypto.randomBytes(32).toString('hex');
-    await db.query('INSERT INTO sessions(token_hash, user_id, expires_at) VALUES ($1, $2, now() + ($3 || \' days\')::interval)', [sha(token), userId, String(SESSION_DAYS)]);
+    await db.query('INSERT INTO sessions(token_hash, user_id, expires_at) VALUES ($1, $2, now() + ($3 || \' days\')::interval)', [(desktop ? DESK : '') + sha(token), userId, String(desktop ? DESKTOP_DAYS : SESSION_DAYS)]);
     // a person keeps at most MAX_SESSIONS signed in devices, the oldest are signed out first
     await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE user_id = $1 ORDER BY expires_at DESC LIMIT $2)', [userId, MAX_SESSIONS]);
     return token;
@@ -75,7 +80,7 @@ function make(db, getSessionMinutes, hooks = {}) {
     return { user: publicUser(row), token: await newSession(row.id), created: true };
   }
 
-  async function login({ email, password }, ip) {
+  async function login({ email, password }, ip, { desktop = false } = {}) {
     email = String(email || '').trim().toLowerCase(); password = String(password || '');
     const keys = keysFor(ip, email);
     if (tooMany(keys)) { emit('login_locked', { ip, email: emailForLog(email), path: '/api/auth/login', throttleMs: 60e3, key: email }); throw err(429, 'Too many attempts. Wait a few minutes and try again.'); }
@@ -87,19 +92,24 @@ function make(db, getSessionMinutes, hooks = {}) {
     fails.delete(keys[0]);
     if (row.status === 'suspended') { emit('login_failed', { ip, userId: row.id, email: emailForLog(email), path: '/api/auth/login', detail: { reason: 'suspended' } }); throw err(403, 'This account is suspended. Contact support.'); }
     emit('login_success', { ip, userId: row.id, path: '/api/auth/login' });
-    return { user: publicUser(row), token: await newSession(row.id) };
+    return { user: publicUser(row), token: await newSession(row.id, { desktop }) };
   }
 
   async function userForToken(token) {
     if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
     const minutes = await minutesNow();
     // the session ends at the sooner of its stored 30 day expiry and sign in time plus the configured minutes
-    const row = (await db.query("SELECT u.id, u.name, u.email, u.prefs, u.avatar, COALESCE(f.is_super, false) AS is_super, COALESCE(f.status, 'active') AS status, LEAST(s.expires_at, s.created_at + ($2 || ' minutes')::interval) AS session_expires_at FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_flags f ON f.user_id = u.id WHERE s.token_hash = $1 AND s.expires_at > now() AND s.created_at + ($2 || ' minutes')::interval > now()", [sha(token), String(minutes)])).rows[0];
-    if (row && row.session_expires_at) row.session_expires_at = new Date(row.session_expires_at).toISOString();
-    return row || null;
+    // a desktop session ignores the minutes limit and is renewed for a year, at most once a day, each time it is used
+    const h = sha(token);
+    const row = (await db.query("SELECT u.id, u.name, u.email, u.prefs, u.avatar, COALESCE(f.is_super, false) AS is_super, COALESCE(f.status, 'active') AS status, s.token_hash LIKE 'd:%' AS desktop, CASE WHEN s.token_hash LIKE 'd:%' THEN s.expires_at ELSE LEAST(s.expires_at, s.created_at + ($2 || ' minutes')::interval) END AS session_expires_at, s.expires_at < now() + interval '364 days' AS renew FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_flags f ON f.user_id = u.id WHERE s.token_hash IN ($1, 'd:' || $1) AND s.expires_at > now() AND (s.token_hash LIKE 'd:%' OR s.created_at + ($2 || ' minutes')::interval > now())", [h, String(minutes)])).rows[0];
+    if (!row) return null;
+    if (row.desktop && row.renew) { await db.query("UPDATE sessions SET expires_at = now() + ($2 || ' days')::interval WHERE token_hash = $1", [DESK + h, String(DESKTOP_DAYS)]).catch(() => {}); row.session_expires_at = new Date(Date.now() + DESKTOP_DAYS * 864e5); }
+    delete row.renew;
+    if (row.session_expires_at) row.session_expires_at = new Date(row.session_expires_at).toISOString();
+    return row;
   }
 
-  const logout = (token) => (token ? db.query('DELETE FROM sessions WHERE token_hash = $1', [sha(token)]) : null);
+  const logout = (token) => (token ? db.query("DELETE FROM sessions WHERE token_hash IN ($1, 'd:' || $1)", [sha(token)]) : null);
   const logoutEverywhere = (userId) => db.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
 
   async function changePassword(userId, current, next) {
@@ -183,7 +193,7 @@ function make(db, getSessionMinutes, hooks = {}) {
     return { ok: true };
   }
 
-  const purgeExpired = async () => { const m = await minutesNow(); await db.query("DELETE FROM sessions WHERE expires_at < now() OR created_at + ($1 || ' minutes')::interval < now()", [String(m)]); };
+  const purgeExpired = async () => { const m = await minutesNow(); await db.query("DELETE FROM sessions WHERE expires_at < now() OR (token_hash NOT LIKE 'd:%' AND created_at + ($1 || ' minutes')::interval < now())", [String(m)]); };
   const purgeResets = () => db.query("DELETE FROM password_resets WHERE expires_at < now() - interval '1 day'").catch(() => {});
   return { startSession: newSession, register, login, userForToken, logout, logoutEverywhere, changePassword, purgeExpired, createResetLink, resetPassword, requestReset, purgeResets, EMAIL_RE, RESET_MINUTES };
 }

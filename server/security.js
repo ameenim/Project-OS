@@ -124,7 +124,7 @@ function checkEnvironment(env = process.env, production = isProduction()) {
 // ---------- the security event log ----------
 const SEVERITY = { login_success: 'info', register: 'info', logout: 'info', password_changed: 'info', password_reset_issued: 'warn', password_reset_used: 'warn', password_reset_failed: 'warn',
   login_failed: 'warn', login_locked: 'high', bruteforce_suspected: 'high', session_invalid: 'info', csrf_blocked: 'high', origin_blocked: 'high', admin_denied: 'high', rate_limited: 'warn',
-  upload_rejected: 'warn', suspicious_request: 'warn', subscribe_blocked: 'warn', reserved_email: 'high', session_upgraded: 'info' };
+  upload_rejected: 'warn', suspicious_request: 'warn', subscribe_blocked: 'warn', reserved_email: 'high', session_upgraded: 'info', desktop_sign_in: 'info' };
 const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n);
 
 function createSecurityLog({ db, store }) {
